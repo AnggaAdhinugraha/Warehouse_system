@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Data Pengguna — WMS</title>
+    <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><div class="brand-icon">📦</div><div><h2>WMS</h2><small>Sistem Gudang</small></div></div>
+        <nav class="sidebar-nav"><div class="nav-label">Menu Utama</div><ul id="sidebar-menu"></ul></nav>
+        <div class="sidebar-footer">
+            <div class="user-chip">
+                <div class="user-avatar" id="user-avatar">–</div>
+                <div class="user-info"><strong id="user-full-name">–</strong><span id="user-role">–</span></div>
+                <button id="btn-logout" title="Keluar">⏻</button>
+            </div>
+        </div>
+    </aside>
+    <div class="main-content">
+        <header class="main-header">
+            <div><div class="page-title">Pengguna</div><div class="breadcrumb">Beranda › Administrasi › Pengguna</div></div>
+        </header>
+        <div class="page-body">
+            <div class="card">
+                <div class="card-header"><span class="card-title">Daftar Pengguna</span></div>
+                <div class="toolbar">
+                    <div class="search-box"><span class="search-icon">🔍</span>
+                        <input type="text" id="search-input" class="form-control" placeholder="Cari pengguna…" />
+                    </div>
+                    <select id="filter-active" class="form-control" style="width:140px;">
+                        <option value="">Semua</option><option value="1">Aktif</option><option value="0">Tidak Aktif</option>
+                    </select>
+                    <div class="toolbar-right"><button class="btn btn-primary" id="btn-add">+ Tambah Pengguna</button></div>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Username</th>
+                                <th>Nama Lengkap</th>
+                                <th>Peran</th>
+                                <th>Status</th>
+                                <th>Login</th>
+                                <th>Dibuat</th>
+                                <th>Diperbarui</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="data-tbody"><tr><td colspan="9" class="loading-text">Memuat…</td></tr></tbody>
+                    </table>
+                </div>
+                <div id="data-pagination"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Modal -->
+<div class="modal-overlay" id="data-modal">
+    <div class="modal">
+        <div class="modal-header"><span class="modal-title" id="modal-title">Pengguna</span><button class="modal-close" id="modal-close">✕</button></div>
+        <div class="modal-body">
+            <input type="hidden" id="f-id" />
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Username *</label>
+                    <input type="text" id="f-username" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select id="f-active" class="form-control"><option value="1">Aktif</option><option value="0">Tidak Aktif</option></select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Nama Lengkap *</label>
+                <input type="text" id="f-fullname" class="form-control" />
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Peran *</label>
+                    <select id="f-role" class="form-control"><option value="">Pilih peran…</option></select>
+                </div>
+                <div class="form-group" id="pw-group">
+                    <label class="form-label">Kata Sandi *</label>
+                    <input type="password" id="f-password" class="form-control" placeholder="Minimal 6 karakter" />
+                    <p class="form-hint">Pengguna harus mengganti saat login pertama.</p>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-ghost" id="btn-cancel">Batal</button><button class="btn btn-primary" id="btn-save">Simpan</button></div>
+    </div>
+</div>
+
+<!-- Reset Password Modal -->
+<div class="modal-overlay" id="reset-modal">
+    <div class="modal" style="max-width:380px;">
+        <div class="modal-header"><span class="modal-title">Reset Kata Sandi</span><button class="modal-close" id="reset-close">✕</button></div>
+        <div class="modal-body">
+            <input type="hidden" id="reset-user-id" />
+            <div class="form-group">
+                <label class="form-label">Kata Sandi Baru *</label>
+                <input type="password" id="f-new-password" class="form-control" placeholder="Minimal 6 karakter" />
+                <p class="form-hint">Pengguna wajib mengganti saat login berikutnya.</p>
+            </div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-ghost" id="reset-cancel">Batal</button><button class="btn btn-danger" id="reset-save">Reset</button></div>
+    </div>
+</div>
+
+<footer class="app-footer" id="app-footer"></footer>
+<script src="/js/utils/api.js"></script><script src="/js/utils/format.js"></script>
+<script src="/js/utils/toast.js"></script><script src="/js/auth.js"></script>
+<script src="/js/main.js"></script><script src="/js/modules/users.js"></script>
+</body>
+</html>

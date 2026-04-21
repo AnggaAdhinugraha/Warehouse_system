@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Laporan — WMS</title>
+    <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><div class="brand-icon">📦</div><div><h2>WMS</h2><small>Sistem Gudang</small></div></div>
+        <nav class="sidebar-nav"><div class="nav-label">Menu Utama</div><ul id="sidebar-menu"></ul></nav>
+        <div class="sidebar-footer">
+            <div class="user-chip">
+                <div class="user-avatar" id="user-avatar">–</div>
+                <div class="user-info"><strong id="user-full-name">–</strong><span id="user-role">–</span></div>
+                <button id="btn-logout" title="Keluar">⏻</button>
+            </div>
+        </div>
+    </aside>
+    <div class="main-content">
+        <header class="main-header">
+            <div><div class="page-title">Laporan</div><div class="breadcrumb">Beranda › Laporan</div></div>
+        </header>
+        <div class="page-body">
+
+            <!-- Tab navigation -->
+            <div class="flex gap-sm mb-md" style="border-bottom:1px solid var(--border);margin-bottom:1.25rem;">
+                <button class="btn btn-ghost tab-btn active" data-tab="inventory">📦 Ringkasan Inventaris</button>
+                <button class="btn btn-ghost tab-btn" data-tab="order-summary">📋 Ringkasan Pesanan</button>
+                <button class="btn btn-ghost tab-btn" data-tab="order-detail">🔍 Detail Pesanan</button>
+            </div>
+
+            <!-- Inventory Summary Tab -->
+            <div id="tab-inventory">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Ringkasan Inventaris</span>
+                        <div class="flex gap-sm">
+                            <button class="btn btn-ghost btn-sm" id="btn-refresh-inv">↻ Muat Ulang</button>
+                            <button class="btn btn-ghost btn-sm" id="btn-inv-excel">⬇ Excel</button>
+                            <button class="btn btn-ghost btn-sm" id="btn-inv-pdf">⬇ PDF</button>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nama Barang</th><th>Nama Supplier</th>
+                                    <th class="text-right">Stok Tersedia</th>
+                                    <th class="text-right">Dalam Pesanan</th>
+                                    <th class="text-right">Min Stok</th>
+                                    <th class="text-right">Max Stok</th>
+                                    <th class="text-right">Harga</th>
+                                    <th>Status Stok</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inv-report-tbody">
+                                <tr><td colspan="8" class="loading-text">Memuat…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Summary Tab -->
+            <div id="tab-order-summary" style="display:none;">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Ringkasan Pesanan Berdasarkan Status</span>
+                        <div class="flex gap-sm">
+                            <button class="btn btn-ghost btn-sm" id="btn-os-excel">⬇ Excel</button>
+                            <button class="btn btn-ghost btn-sm" id="btn-os-pdf">⬇ PDF</button>
+                        </div>
+                    </div>
+                    <div class="toolbar" style="margin-bottom:1rem;">
+                        <div class="form-group">
+                            <label class="form-label">Dari</label>
+                            <input type="date" id="os-from" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Sampai</label>
+                            <input type="date" id="os-to" class="form-control" />
+                        </div>
+                        <div style="display:flex;align-items:flex-end;">
+                            <button class="btn btn-primary" id="btn-os-search">Cari</button>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Status</th>
+                                    <th class="text-right">Total Pesanan</th>
+                                    <th class="text-right">Jumlah Dipesan</th>
+                                    <th class="text-right">Jumlah Diterima</th>
+                                    <th class="text-right">Jumlah Dibatalkan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="os-tbody">
+                                <tr><td colspan="5" class="text-center text-muted">Pilih rentang tanggal dan klik Cari</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Detail Tab -->
+            <div id="tab-order-detail" style="display:none;">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Detail Penerimaan Pesanan</span>
+                        <div class="flex gap-sm">
+                            <button class="btn btn-ghost btn-sm" id="btn-od-excel">⬇ Excel</button>
+                            <button class="btn btn-ghost btn-sm" id="btn-od-pdf">⬇ PDF</button>
+                        </div>
+                    </div>
+                    <div class="toolbar" style="margin-bottom:1rem;">
+                        <div class="form-group">
+                            <label class="form-label">Dari</label>
+                            <input type="date" id="od-from" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Sampai</label>
+                            <input type="date" id="od-to" class="form-control" />
+                        </div>
+                        <div style="display:flex;align-items:flex-end;">
+                            <button class="btn btn-primary" id="btn-od-search">Cari</button>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>No Pesanan</th><th>Nama Supplier</th><th>Gudang</th>
+                                    <th>Item</th>
+                                    <th class="text-right">Dipesan</th>
+                                    <th class="text-right">Diterima</th>
+                                    <th class="text-right">Dibatalkan</th>
+                                    <th>Status</th><th>Terakhir Diterima</th>
+                                </tr>
+                            </thead>
+                            <tbody id="od-tbody">
+                                <tr><td colspan="9" class="text-center text-muted">Pilih rentang tanggal dan klik Cari</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+<footer class="app-footer" id="app-footer"></footer>
+<script src="/js/utils/api.js"></script>
+<script src="/js/utils/format.js"></script>
+<script src="/js/utils/toast.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/main.js"></script>
+<script src="/js/modules/reports.js"></script>
+</body>
+</html>

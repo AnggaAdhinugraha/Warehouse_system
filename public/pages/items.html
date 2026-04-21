@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Data Barang — WMS</title>
+    <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">📦</div>
+            <div><h2>WMS</h2><small>Sistem Gudang</small></div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-label">Menu Utama</div>
+            <ul id="sidebar-menu"></ul>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-chip">
+                <div class="user-avatar" id="user-avatar">–</div>
+                <div class="user-info">
+                    <strong id="user-full-name">–</strong>
+                    <span id="user-role">–</span>
+                </div>
+                <button id="btn-logout" title="Keluar">⏻</button>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main-content">
+        <header class="main-header">
+            <div>
+                <div class="page-title">Barang</div>
+                <div class="breadcrumb">Beranda › Master Data › Barang</div>
+            </div>
+        </header>
+
+        <div class="page-body">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Daftar Barang</span>
+                </div>
+                <div class="toolbar">
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="search-input" class="form-control" placeholder="Cari nama barang…" />
+                    </div>
+                    <select id="filter-status" class="form-control" style="width:140px;">
+                        <option value="">Semua Status</option>
+                        <option value="A">Aktif</option>
+                        <option value="I">Tidak Aktif</option>
+                        <option value="C">Ditutup</option>
+                    </select>
+                    <div class="toolbar-right">
+                        <button class="btn btn-primary" id="btn-add">+ Tambah Barang</button>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama Barang</th>
+                                <th>Deskripsi</th>
+                                <th>Nama Supplier</th>
+                                <th class="text-right">Harga Modal</th>
+                                <th class="text-right">Harga Jual</th>
+                                <th class="text-right">Min Stok</th>
+                                <th class="text-right">Max Stok</th>
+                                <th class="text-right">Stok Tersedia</th>
+                                <th>Status</th>
+                                <th>Dibuat</th>
+                                <th>Diperbarui</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="items-tbody">
+                            <tr><td colspan="13" class="loading-text">Memuat…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="items-pagination"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah/Edit Barang -->
+<div class="modal-overlay" id="item-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title" id="modal-title">Tambah Barang</span>
+            <button class="modal-close" id="modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="item-id" />
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Nama Barang * <small class="text-muted">(maks 12 karakter)</small></label>
+                    <input type="text" id="f-item_name" class="form-control" maxlength="12" placeholder="Maks 12 karakter" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select id="f-status" class="form-control">
+                        <option value="A">Aktif</option>
+                        <option value="I">Tidak Aktif</option>
+                        <option value="C">Ditutup</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Deskripsi *</label>
+                <input type="text" id="f-description" class="form-control" placeholder="Deskripsi barang" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Supplier *</label>
+                <select id="f-supplier_id" class="form-control">
+                    <option value="">Pilih Supplier…</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Min Stok</label>
+                    <input type="number" id="f-min_stock" class="form-control" step="1" min="0" placeholder="0" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Max Stok *</label>
+                    <input type="number" id="f-max_stock" class="form-control" step="1" min="0" placeholder="0" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Qty Standar Order *</label>
+                    <input type="number" id="f-std_qty" class="form-control" step="1" min="1" placeholder="0" />
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Harga Modal (Rp) *</label>
+                    <input type="number" id="f-unit_cost" class="form-control" step="1" min="0" placeholder="0" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Harga Jual (Rp) *</label>
+                    <input type="number" id="f-unit_retail" class="form-control" step="1" min="0" placeholder="0" />
+                </div>
+            </div>
+            <!-- Stok awal hanya saat tambah baru -->
+            <div class="form-group" id="initial-stock-row">
+                <label class="form-label">Stok Awal</label>
+                <input type="number" id="f-initial_stock" class="form-control" step="1" min="0" placeholder="0" value="0" />
+                <small class="text-muted">Stok awal akan otomatis tercatat di halaman Inventori</small>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" id="btn-cancel">Batal</button>
+            <button class="btn btn-primary" id="btn-save">Simpan Barang</button>
+        </div>
+    </div>
+</div>
+
+<script src="/js/utils/api.js"></script>
+<script src="/js/utils/format.js"></script>
+<script src="/js/utils/toast.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/main.js"></script>
+<script src="/js/modules/items.js"></script>
+</body>
+</html>

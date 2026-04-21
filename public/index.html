@@ -1,0 +1,358 @@
+\<!DOCTYPE html>
+<html lang="id">
+<head>
+    <!-- Meta charset untuk mendukung karakter khusus (termasuk emoji) -->
+    <meta charset="UTF-8" />
+    <!-- Mengatur viewport agar halaman responsif di perangkat mobile -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Judul halaman yang tampil di tab browser -->
+    <title>Dashboard — Sistem Manajemen Gudang</title>
+    <!-- Menghubungkan file CSS eksternal untuk styling halaman -->
+    <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<!-- Layout utama: sidebar + konten utama -->
+<div class="app-layout">
+
+    <!-- Bagian sidebar navigasi -->
+    <aside class="sidebar">
+        <!-- Area brand / logo aplikasi -->
+        <div class="sidebar-brand">
+            <div class="brand-icon">📦</div>
+            <div>
+                <h2>WMS</h2>
+                <small>Sistem Manajemen Gudang</small>
+            </div>
+        </div>
+
+        <!-- Navigasi utama -->
+        <nav class="sidebar-nav">
+            <div class="nav-label">Menu Utama</div>
+            <ul id="sidebar-menu">
+                <!-- Setiap menu item memiliki link ke halaman masing-masing -->
+                <li class="menu-item">
+                    <a href="/index.html" class="menu-link active">
+                        <span>🏠</span><span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="/pages/items.html" class="menu-link">
+                        <span>📦</span><span>Barang</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="/pages/inventory.html" class="menu-link">
+                        <span>📊</span><span>Inventori</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="/pages/orders.html" class="menu-link">
+                        <span>🚚</span><span>Pesanan</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="/pages/suppliers.html" class="menu-link">
+                        <span>🏭</span><span>Supplier</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="/pages/stores.html" class="menu-link">
+                        <span>🏪</span><span>Toko</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="/pages/warehouses.html" class="menu-link">
+                        <span>🏗️</span><span>Gudang</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="/pages/users.html" class="menu-link">
+                        <span>👥</span><span>Pengguna</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="/pages/reports.html" class="menu-link">
+                        <span>📈</span><span>Laporan</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Footer sidebar: menampilkan informasi user dan tombol logout -->
+        <div class="sidebar-footer">
+            <div class="user-chip">
+                <div class="user-avatar" id="user-avatar">–</div>
+                <div class="user-info">
+                    <strong id="user-full-name">–</strong>
+                    <span id="user-role">–</span>
+                </div>
+                <button id="btn-logout" title="Keluar">🚪</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Area konten utama -->
+    <div class="main-content">
+        <header class="main-header">
+            <div>
+                <div class="page-title">Dashboard</div>
+                <div class="breadcrumb">Beranda › Dashboard</div>
+            </div>
+        </header>
+
+        <div class="page-body">
+
+            <!-- Grid kartu statistik -->
+            <div class="stats-grid" id="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📦</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="stat-items">-</div>
+                        <div class="stat-label">Barang Aktif</div>
+                    </div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-icon">🚚</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="stat-orders">-</div>
+                        <div class="stat-label">Pesanan Terbuka</div>
+                    </div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-icon">🏭</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="stat-suppliers">-</div>
+                        <div class="stat-label">Supplier Aktif</div>
+                    </div>
+                </div>
+                <div class="stat-card danger">
+                    <div class="stat-icon">⚠️</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="stat-below-min">-</div>
+                        <div class="stat-label">Barang di Bawah Stok Minimum</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kartu daftar barang dengan stok di bawah minimum -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">⚠️ Barang di Bawah Stok Minimum</span>
+                    <a href="/pages/inventory.html" class="btn btn-ghost btn-sm">Lihat Semua</a>
+                </div>
+                <div class="table-wrapper">
+                    <!-- Tabel data barang low stock -->
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama Barang</th>
+                                <th>Deskripsi</th>
+                                <th class="text-right">Stok Tersedia</th>
+                                <th class="text-right">Min Stok</th>
+                                <th class="text-right">Sedang Dipesan</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="low-stock-tbody">
+                            <tr><td colspan="6" class="loading-text">Memuat…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+<footer class="app-footer" id="app-footer"></footer>
+
+<!-- ==================== SCRIPT SECTION ==================== -->
+<!-- PENTING: Urutan loading sangat penting! -->
+
+<!-- 1. Utilities harus di-load pertama (API helper, formatter, toast) -->
+<script src="/js/utils/api.js"></script>
+<script src="/js/utils/format.js"></script>
+<script src="/js/utils/toast.js"></script>
+<!-- 2. Modul autentikasi (menyediakan fungsi login/logout, user info) -->
+<script src="/js/auth.js"></script>
+
+<!-- 3. Main router - WAJIB di-load sebelum page-specific code -->
+<script src="/js/main.js"></script>
+
+<!-- 4. Page-specific code untuk dashboard -->
+<script>
+    // --- FALLBACK SAFETY: jika format.js belum siap, sediakan fungsi minimal ---
+    // Ini untuk mencegah error jika fmt belum terdefinisi (perubahan logika agar tidak error)
+    if (typeof fmt === 'undefined') {
+        window.fmt = {
+            number: (val) => (val !== undefined && val !== null) ? Number(val).toLocaleString() : '0',
+            truncate: (str, len) => str && str.length > len ? str.substring(0, len) + '…' : (str || ''),
+            stockStatusBadge: (status) => {
+                if (status === 'BELOW_MIN') return '<span class="badge warning">Di Bawah Minimum</span>';
+                if (status === 'OUT_OF_STOCK') return '<span class="badge danger">Habis</span>';
+                return '<span class="badge success">Normal</span>';
+            }
+        };
+    }
+
+    // Pastikan api global tersedia (jika tidak, buat dummy untuk mencegah error)
+    if (typeof api === 'undefined') {
+        window.api = {
+            get: async () => ({ success: false, message: 'API not ready' })
+        };
+    }
+
+    /**
+     * Fungsi inisialisasi halaman yang akan dipanggil oleh main.js (router)
+     * Perubahan: ditambahkan try-catch dan fallback untuk mencegah error menggantung
+     */
+    window.pageInit = async function() {
+        console.log('[Dashboard] Page initialization started');
+        try {
+            await loadDashboardData();
+            console.log('[Dashboard] Page initialization complete');
+        } catch (error) {
+            console.error('[Dashboard] Error loading dashboard:', error);
+            // Tampilkan pesan error di tabel jika terjadi kegagalan total
+            const tbody = document.getElementById('low-stock-tbody');
+            if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Gagal memuat data dashboard</td></tr>';
+        }
+    };
+
+    /**
+     * Helper: Extract array dari response API
+     * Menangani berbagai kemungkinan struktur response (agar tidak error)
+     */
+    function getDataArray(response) {
+        // Jika response falsy atau tidak memiliki properti data
+        if (!response || !response.data) return [];
+        // Jika response.data langsung berupa array
+        if (Array.isArray(response.data)) return response.data;
+        // Jika response.data memiliki properti data yang merupakan array (pagination wrapper)
+        if (response.data.data && Array.isArray(response.data.data)) return response.data.data;
+        // Fallback: jika tidak sesuai, kembalikan array kosong
+        return [];
+    }
+
+    /**
+     * Load dashboard statistics & data
+     * Perubahan: ditambahkan pengecekan keberadaan elemen DOM dan fallback nilai default
+     */
+    async function loadDashboardData() {
+        try {
+            console.log('[Dashboard] Loading statistics...');
+
+            // --- Load jumlah barang aktif ---
+            const itemsRes = await api.get('/items');
+            // Pastikan elemen stat-items ada sebelum mengubah
+            const statItemsEl = document.getElementById('stat-items');
+            if (statItemsEl) {
+                if (itemsRes && itemsRes.success) {
+                    const itemsData = getDataArray(itemsRes);
+                    const activeItems = itemsData.filter(i => i && i.status === 'A').length;
+                    statItemsEl.textContent = activeItems;
+                } else {
+                    statItemsEl.textContent = '0';
+                }
+            }
+
+            // --- Load jumlah supplier aktif ---
+            const suppliersRes = await api.get('/suppliers');
+            const statSuppliersEl = document.getElementById('stat-suppliers');
+            if (statSuppliersEl) {
+                if (suppliersRes && suppliersRes.success) {
+                    const suppliersData = getDataArray(suppliersRes);
+                    const activeSuppliers = suppliersData.filter(s => s && s.is_active === 1).length;
+                    statSuppliersEl.textContent = activeSuppliers;
+                } else {
+                    statSuppliersEl.textContent = '0';
+                }
+            }
+
+            // --- Load jumlah pesanan terbuka (order_status_id = 1) ---
+            const ordersRes = await api.get('/orders');
+            const statOrdersEl = document.getElementById('stat-orders');
+            if (statOrdersEl) {
+                if (ordersRes && ordersRes.success) {
+                    const ordersData = getDataArray(ordersRes);
+                    const openOrders = ordersData.filter(o => o && o.order_status_id === 1).length;
+                    statOrdersEl.textContent = openOrders;
+                } else {
+                    statOrdersEl.textContent = '0';
+                }
+            }
+
+            // --- Load data barang dengan stok di bawah minimum (menggunakan endpoint /reports/inventory-summary) ---
+            console.log('[Dashboard] Loading low stock items...');
+            const lowStockRes = await api.get('/reports/inventory-summary');
+            const tbody = document.getElementById('low-stock-tbody');
+
+            // Jika tbody tidak ditemukan, hentikan proses
+            if (!tbody) {
+                console.warn('[Dashboard] Element low-stock-tbody not found');
+                return;
+            }
+
+            // Validasi response
+            if (!lowStockRes || !lowStockRes.success) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Gagal memuat data stok minimum</td></tr>';
+                // Update stat below-min menjadi 0 karena gagal
+                const statBelowEl = document.getElementById('stat-below-min');
+                if (statBelowEl) statBelowEl.textContent = '0';
+                return;
+            }
+
+            // Ambil data array dari response
+            const lowStockData = getDataArray(lowStockRes);
+            // Filter item yang status stoknya BELOW_MIN atau OUT_OF_STOCK
+            const lowStock = lowStockData.filter(item => 
+                item && (item.stock_status === 'BELOW_MIN' || item.stock_status === 'OUT_OF_STOCK')
+            );
+            
+            // Update statistik jumlah barang di bawah minimum
+            const statBelowEl = document.getElementById('stat-below-min');
+            if (statBelowEl) statBelowEl.textContent = lowStock.length;
+
+            // Jika tidak ada data low stock
+            if (lowStock.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">✓ Semua barang di atas stok minimum</td></tr>';
+                return;
+            }
+
+            // Render tabel low stock dengan menggunakan fmt (sudah ada fallback)
+            tbody.innerHTML = lowStock.map(r => {
+                // Ambil nilai dengan default aman (mencegah undefined)
+                const itemName = r.item_name || '—';
+                const description = r.description || '';
+                const onHandQty = (r.on_hand_qty !== undefined && r.on_hand_qty !== null) ? r.on_hand_qty : 0;
+                const minStock = (r.min_stock !== undefined && r.min_stock !== null) ? r.min_stock : 0;
+                const onOrderedQty = (r.on_ordered_qty !== undefined && r.on_ordered_qty !== null) ? r.on_ordered_qty : 0;
+                const stockStatus = r.stock_status || 'NORMAL';
+                
+                return `
+                    <tr>
+                        <td><strong>${fmt.truncate(itemName, 35)}</strong></td>
+                        <td>${fmt.truncate(description, 35)}</td>
+                        <td class="text-right">${fmt.number(onHandQty)}</td>
+                        <td class="text-right">${fmt.number(minStock)}</td>
+                        <td class="text-right">${fmt.number(onOrderedQty)}</td>
+                        <td>${fmt.stockStatusBadge(stockStatus)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            console.log('[Dashboard] ✓ Dashboard data loaded successfully');
+
+        } catch (error) {
+            console.error('[Dashboard] Error in loadDashboardData:', error);
+            // Perubahan: tampilkan pesan error yang lebih informatif di tabel
+            const tbody = document.getElementById('low-stock-tbody');
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">Terjadi kesalahan saat memuat data</td></tr>';
+            }
+            // Jangan lemparkan error lagi, biarkan halaman tetap berfungsi sebagian
+        }
+    }
+</script>
+</body>
+</html>

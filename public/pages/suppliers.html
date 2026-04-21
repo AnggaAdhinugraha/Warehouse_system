@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Data Supplier — WMS</title>
+    <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">📦</div>
+            <div><h2>WMS</h2><small>Sistem Gudang</small></div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-label">Menu Utama</div>
+            <ul id="sidebar-menu"></ul>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-chip">
+                <div class="user-avatar" id="user-avatar">–</div>
+                <div class="user-info">
+                    <strong id="user-full-name">–</strong>
+                    <span id="user-role">–</span>
+                </div>
+                <button id="btn-logout" title="Keluar">⏻</button>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main-content">
+        <header class="main-header">
+            <div>
+                <div class="page-title">Supplier</div>
+                <div class="breadcrumb">Beranda › Data Master › Supplier</div>
+            </div>
+        </header>
+        <div class="page-body">
+            <div class="card">
+                <div class="card-header"><span class="card-title">Daftar Supplier</span></div>
+                <div class="toolbar">
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="search-input" class="form-control" placeholder="Cari Supplier…" />
+                    </div>
+                    <select id="filter-active" class="form-control" style="width:140px;">
+                        <option value="">Semua</option>
+                        <option value="1">Aktif</option>
+                        <option value="0">Tidak Aktif</option>
+                    </select>
+                    <div class="toolbar-right">
+                        <button class="btn btn-primary" id="btn-add">+ Tambah Data Supplier</button>
+                    </div>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Kode</th>
+                                <th>Nama</th>
+                                <th>Email</th>
+                                <th>Telepon</th>
+                                <th>Kota</th>
+                                <th>Status</th>
+                                <th>Dibuat</th>
+                                <th>Diperbarui</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="data-tbody">
+                            <tr><td colspan="10" class="loading-text">Memuat…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="data-pagination"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="data-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title" id="modal-title">Nama Supplier</span>
+            <button class="modal-close" id="modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="f-id" />
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Kode *</label>
+                    <input type="text" id="f-code" class="form-control" maxlength="10" placeholder="Maks 10 karakter" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select id="f-active" class="form-control">
+                        <option value="1">Aktif</option>
+                        <option value="0">Tidak Aktif</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Nama *</label>
+                <input type="text" id="f-name" class="form-control" placeholder="Nama lengkap supplier" />
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="f-email" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Telepon</label>
+                    <input type="text" id="f-phone" class="form-control" />
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Kota</label>
+                    <input type="text" id="f-city" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Kabupaten</label>
+                    <input type="text" id="f-regency" class="form-control" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Alamat</label>
+                <input type="text" id="f-address" class="form-control" />
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" id="btn-cancel">Batal</button>
+            <button class="btn btn-primary" id="btn-save">Simpan</button>
+        </div>
+    </div>
+</div>
+<footer class="app-footer" id="app-footer"></footer>
+<script src="/js/utils/api.js"></script>
+<script src="/js/utils/format.js"></script>
+<script src="/js/utils/toast.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/main.js"></script>
+<script src="/js/modules/suppliers.js"></script>
+</body>
+</html>

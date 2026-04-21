@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Data Inventaris — WMS</title>
+    <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">📦</div>
+            <div><h2>WMS</h2><small>Sistem Gudang</small></div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-label">Menu Utama</div>
+            <ul id="sidebar-menu"></ul>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-chip">
+                <div class="user-avatar" id="user-avatar">–</div>
+                <div class="user-info">
+                    <strong id="user-full-name">–</strong>
+                    <span id="user-role">–</span>
+                </div>
+                <button id="btn-logout" title="Keluar">⏻</button>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main-content">
+        <header class="main-header">
+            <div>
+                <div class="page-title">Inventaris</div>
+                <div class="breadcrumb">Beranda › Inventaris</div>
+            </div>
+        </header>
+
+        <div class="page-body">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Daftar Inventaris</span>
+                </div>
+
+                <!-- Toolbar -->
+                <div class="toolbar">
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="search-input" class="form-control" placeholder="Cari nama barang…" />
+                    </div>
+                    <div class="toolbar-right">
+                        <!-- Adjust hanya untuk ADMIN & MGR, dikontrol via JS -->
+                        <button class="btn btn-primary" id="btn-adjust" style="display:none;">⚖ Sesuaikan Stok</button>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama Barang</th>
+                                <th>Deskripsi</th>
+                                <th class="text-right">Stok Tersedia</th>
+                                <th class="text-right">Stok Dipesan</th>
+                                <th class="text-right">Stok Minimum</th>
+                                <th class="text-right">Stok Maksimum</th>
+                                <th>Status</th>
+                                <th>Terakhir Diperbarui</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-tbody">
+                            <tr><td colspan="10" class="loading-text">Memuat…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="inventory-pagination"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Adjust Stock -->
+<div class="modal-overlay" id="adjust-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Sesuaikan Stok</span>
+            <button class="modal-close" id="modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="adj-item_id" />
+            <div class="form-group">
+                <label class="form-label">Barang</label>
+                <input type="text" id="adj-item_name" class="form-control" disabled />
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Stok Saat Ini</label>
+                    <input type="text" id="adj-current_qty" class="form-control" disabled />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Stok Baru *</label>
+                    <input type="number" id="adj-on_hand_qty" class="form-control" step="0.01" min="0" placeholder="0.00" />
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" id="btn-cancel">Batal</button>
+            <button class="btn btn-primary" id="btn-save">Simpan Perubahan</button>
+        </div>
+    </div>
+</div>
+<footer class="app-footer" id="app-footer"></footer>
+
+<script src="/js/utils/api.js"></script>
+<script src="/js/utils/format.js"></script>
+<script src="/js/utils/toast.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/main.js"></script>
+<script src="/js/modules/inventory.js"></script>
+</body>
+</html>

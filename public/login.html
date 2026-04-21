@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<!-- Mendefinisikan bahwa ini adalah dokumen HTML5 -->
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <!-- Mengatur encoding karakter menjadi UTF-8 agar mendukung berbagai karakter -->
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Membuat tampilan responsif di perangkat mobile -->
+    
+    <title>Login — Sistem Manajemen Gudang</title>
+    <!-- Judul halaman yang muncul di tab browser -->
+
+    <link rel="stylesheet" href="/css/style.css" />
+    <!-- Menghubungkan file CSS eksternal -->
+
+    <style>
+        /* Container utama halaman login */
+        .login-container {
+            min-height: 100vh; /* Tinggi minimal 1 layar penuh */
+            display: flex; /* Menggunakan flexbox */
+            align-items: center; /* Vertikal center */
+            justify-content: center; /* Horizontal center */
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); /* Background gradasi */
+            padding: 20px;
+        }
+        
+        /* Card form login */
+        .login-card {
+            background: white;
+            border-radius: 12px; /* Sudut membulat */
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3); /* Efek bayangan */
+            width: 100%;
+            max-width: 420px; /* Lebar maksimal */
+            padding: 40px;
+        }
+        
+        /* Header login (judul dan icon) */
+        .login-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        
+        .login-header .brand-icon {
+            font-size: 48px; /* Ukuran icon */
+            margin-bottom: 16px;
+        }
+        
+        .login-header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 8px;
+        }
+        
+        .login-header p {
+            color: #6b7280;
+            font-size: 14px;
+        }
+        
+        /* Grup input form */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #374151;
+            font-size: 14px;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        
+        /* Efek saat input aktif */
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        /* Tombol login */
+        .btn-login {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        /* Efek hover tombol */
+        .btn-login:hover {
+            background: #5568d3;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        /* Kondisi tombol disable */
+        .btn-login:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        /* Komponen alert */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        /* Alert error */
+        .alert-error {
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+        
+        /* Alert sukses */
+        .alert-success {
+            background: #d1fae5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Container utama -->
+    <div class="login-container">
+        
+        <!-- Card login -->
+        <div class="login-card">
+            
+            <!-- Header -->
+            <div class="login-header">
+                <div class="brand-icon">📦</div>
+                <!-- Icon aplikasi -->
+
+                <h1>Sistem Manajemen Gudang</h1>
+                <!-- Judul aplikasi -->
+
+                <p>Masuk untuk melanjutkan</p>
+                <!-- Subjudul -->
+            </div>
+            
+            <!-- Tempat menampilkan alert -->
+            <div id="alert-container"></div>
+            
+            <!-- Form login -->
+            <form id="login-form">
+                
+                <!-- Input username -->
+                <div class="form-group">
+                    <label for="user_name">Username</label>
+                    <input 
+                        type="text" 
+                        id="user_name" 
+                        name="user_name" 
+                        required 
+                        autocomplete="username"
+                        placeholder="Masukkan username"
+                    />
+                </div>
+                
+                <!-- Input password -->
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password" 
+                        required 
+                        autocomplete="current-password"
+                        placeholder="Masukkan password"
+                    />
+                </div>
+                
+                <!-- Tombol submit -->
+                <button type="submit" class="btn-login" id="btn-submit">
+                    Masuk
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Import helper API -->
+    <script src="/js/utils/api.js"></script>
+
+<script>
+    // Mengambil elemen dari DOM
+    const form = document.getElementById('login-form');
+    const btnSubmit = document.getElementById('btn-submit');
+    const alertContainer = document.getElementById('alert-container');
+
+    // Fungsi untuk menampilkan alert
+    function showAlert(message, type = 'error') {
+        // Menampilkan pesan alert
+        alertContainer.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+
+        // Jika bukan sukses, hilangkan setelah 5 detik
+        if (type !== 'success') {
+            setTimeout(() => { alertContainer.innerHTML = ''; }, 5000);
+        }
+    }
+
+    // Membaca parameter dari URL (misalnya ?error=inactive)
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlError = urlParams.get('error');
+
+    // Menampilkan pesan sesuai error
+    if (urlError === 'inactive')        
+        showAlert('Akun Anda tidak aktif. Hubungi administrator.');
+    else if (urlError === 'session_expired') 
+        showAlert('Sesi Anda telah berakhir. Silakan login kembali.');
+    else if (urlError === 'unauthorized')    
+        showAlert('Sesi tidak valid. Silakan login kembali.');
+
+    // Event saat form disubmit
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault(); // Mencegah reload halaman
+
+        // Ambil nilai input
+        const user_name = document.getElementById('user_name').value.trim();
+        const password  = document.getElementById('password').value;
+
+        // Validasi input kosong
+        if (!user_name || !password) {
+            showAlert('Username dan password harus diisi');
+            return;
+        }
+
+        // Disable tombol agar tidak double submit
+        btnSubmit.disabled    = true;
+        btnSubmit.textContent = 'Memproses...';
+
+        try {
+            console.log('[Login] Attempting login...');
+
+            // Kirim request login ke backend
+            const res = await api.post('/auth/login', { user_name, password });
+
+            console.log('[Login] Response:', res);
+
+            // Jika response null (misalnya 401)
+            if (!res) {
+                showAlert('Sesi tidak valid. Silakan coba lagi.');
+                btnSubmit.disabled    = false;
+                btnSubmit.textContent = 'Masuk';
+                return;
+            }
+
+            // Jika login berhasil
+            if (res.success) {
+                showAlert('Login berhasil! Mengalihkan...', 'success');
+
+                // Redirect ke dashboard
+                setTimeout(() => {
+                    window.location.href = '/dashboard';
+                }, 500);
+            } else {
+                // Jika gagal
+                showAlert(res.message || 'Login gagal');
+                btnSubmit.disabled    = false;
+                btnSubmit.textContent = 'Masuk';
+            }
+        } catch (err) {
+            // Menangani error
+            console.error('[Login] Error:', err);
+
+            showAlert(err.message || 'Terjadi kesalahan. Silakan coba lagi.');
+
+            btnSubmit.disabled    = false;
+            btnSubmit.textContent = 'Masuk';
+        }
+    });
+</script>
+</body>
+</html>
