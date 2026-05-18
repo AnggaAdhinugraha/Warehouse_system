@@ -1,17 +1,21 @@
 // middleware/rbac.js
+// Role-Based Access Control — mengatur hak akses berdasarkan role user
 
 const db       = require('../database/db');
 const response = require('../helpers/response');
 
-// Endpoint yang sama sekali tidak boleh diakses oleh staff (GET maupun WRITE)
 const STAFF_FULLY_BLOCKED = [
-    '/users',
+    '/roles',
 ];
 
-// Endpoint yang boleh di-WRITE oleh STAFF
 const STAFF_WRITE_ALLOWED = [
     '/orders',
     '/inventory',
+    '/stock-out',
+];
+
+const ADMIN_ONLY = [
+    '/roles',
 ];
 
 const authorize = (menuLink, isSubmenu = false) => {
@@ -23,37 +27,48 @@ const authorize = (menuLink, isSubmenu = false) => {
 
             const role_code = req.user.role_code;
 
-            // ADMIN & MGR: akses penuh tanpa cek apapun
-            if (role_code === 'ADMIN' || role_code === 'MGR') {
+            if (role_code === 'ADMIN') {
                 return next();
             }
 
-            // STAFF: cek hak akses
-            if (role_code === 'STAFF') {
+            if (ADMIN_ONLY.includes(menuLink)) {
+                return response.forbidden(res, 'Hanya Administrator yang dapat mengakses fitur ini');
+            }
 
-                // Blokir penuh: GET maupun WRITE tidak diizinkan
+            if (role_code === 'MGR') {
+                return next();
+            }
+
+            if (role_code === 'STAFF') {
                 if (STAFF_FULLY_BLOCKED.includes(menuLink)) {
-                    return response.forbidden(res, 'Anda tidak memiliki izin untuk mengakses fitur pengguna');
+                    return response.forbidden(res, 'Anda tidak memiliki izin untuk mengakses fitur ini');
                 }
 
-                // GET (read) boleh di semua endpoint yang tidak diblokir di atas
                 if (req.method === 'GET') {
                     return next();
                 }
 
-                // POST/PUT/PATCH/DELETE hanya boleh di endpoint tertentu
                 if (STAFF_WRITE_ALLOWED.includes(menuLink)) {
+                    if (menuLink === '/stock-out' && req.path.endsWith('/approve')) {
+                        return response.forbidden(res, 'Hanya Admin atau Manager yang dapat menyetujui pengeluaran barang');
+                    }
                     return next();
                 }
 
                 return response.forbidden(res, 'Anda tidak memiliki izin untuk melakukan tindakan ini');
             }
 
-            // Fallback untuk role lain basis database
+            // Role selain ADMIN, MGR, STAFF (misal: Supervisor, Leader, dll)
+            // dicek langsung ke DB role_menus / role_submenus
+            // Jika tidak punya akses di tabel tersebut, tetap diblokir
             const role_id = req.user.role_id;
-            if (!role_id) return next();
+
+            if (!role_id) {
+                return response.forbidden(res, 'Role tidak valid');
+            }
 
             let rows;
+
             if (!isSubmenu) {
                 rows = await db.query(
                     `SELECT 1
@@ -80,15 +95,25 @@ const authorize = (menuLink, isSubmenu = false) => {
 
             if (rows.length === 0) {
                 const checkTable = await db.query('SELECT COUNT(*) as total FROM role_menus');
-                if (checkTable[0]?.total === 0) return next();
-                return response.forbidden(res, 'Anda tidak memiliki izin untuk mengakses halaman ini');
+
+                if (parseInt(checkTable[0]?.total) === 0) {
+                    return next();
+                }
+
+                return response.forbidden(
+                    res,
+                    'Anda tidak memiliki izin untuk mengakses halaman ini'
+                );
             }
 
             next();
 
         } catch (err) {
             console.error('RBAC Error:', err.message);
-            next();
+            return response.forbidden(
+                res,
+                'Terjadi kesalahan otorisasi akses'
+            );
         }
     };
 };

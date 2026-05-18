@@ -4,16 +4,39 @@
 
 const SIDEBAR_MENUS = [
     { href: '/index.html',            icon: '🏠', label: 'Dashboard' },
-    { href: '/pages/items.html',      icon: '📦', label: 'Barang' },
-    { href: '/pages/inventory.html',  icon: '📊', label: 'Inventori' },
-    { href: '/pages/orders.html',     icon: '🚚', label: 'Pesanan' },
-    { href: '/pages/suppliers.html',  icon: '🏭', label: 'Supplier' },
-    { href: '/pages/stores.html',     icon: '🏪', label: 'Toko' },
-    { href: '/pages/warehouses.html', icon: '🏗️', label: 'Gudang' },
-    //Menu Pengguna hanya tampil untuk ADMIN & MGR (dikontrol di renderSidebarMenu)
-    { href: '/pages/users.html',      icon: '👥', label: 'Pengguna', roles: ['ADMIN', 'MGR'] },
+    { href: '/pages/items.html',      icon: '📦', label: 'Data Barang' },
+    { href: '/pages/inventory.html',  icon: '📊', label: 'Inventory' },
+    { href: '/pages/orders.html',     icon: '🚚', label: 'Data Pesanan' },
+    { href: '/pages/stock-out.html',  icon: '📤', label: 'Kirim Barang' },
+    { href: '/pages/suppliers.html',  icon: '🏭', label: 'Data Supplier' },
+    { href: '/pages/stores.html',     icon: '🏪', label: 'Data Toko' },
+    { href: '/pages/warehouses.html', icon: '🏗️', label: 'Data Gudang' },
+
+    // Menu Pengguna — akses dikontrol murni dari DB (role_menus/role_submenus)
+    // Tidak pakai roles array agar MGR bisa dapat akses jika di-assign admin via DB
+    { href: '/pages/users.html',      icon: '👥', label: 'Data Pengguna' },
+
+    // Menu Manajemen Role hanya untuk ADMIN (hardcode, tidak boleh di-assign ke role lain)
+    { href: '/pages/roles.html',      icon: '⚙', label: 'Pengaturan Data Pengguna', roles: ['ADMIN'] },
+
     { href: '/pages/reports.html',    icon: '📈', label: 'Laporan' },
 ];
+
+// Peta href SIDEBAR_MENUS → path di database (dipakai sidebar & dashboard)
+const HREF_TO_DB_LINK = {
+    '/index.html':            '/dashboard',
+    '/dashboard':             '/dashboard',  // tambah mapping untuk server route /dashboard
+    '/pages/items.html':      '/items',
+    '/pages/inventory.html':  '/inventory',
+    '/pages/orders.html':     '/orders',
+    '/pages/stock-out.html':  '/stock-out',
+    '/pages/suppliers.html':  '/suppliers',
+    '/pages/stores.html':     '/stores',
+    '/pages/warehouses.html': '/warehouses',
+    '/pages/reports.html':    '/reports',
+    '/pages/users.html':      '/users',
+    '/pages/roles.html':      '/roles',
+};
 
 // SVG ikon logout (panah keluar)
 const LOGOUT_ICON = `
@@ -28,8 +51,10 @@ const LOGOUT_ICON = `
 
 class WarehouseApp {
     constructor() {
-        this.currentUser = null;
+        this.currentUser     = null;
         this.isAuthenticated = false;
+        // Simpan allowedLinks agar bisa dipakai halaman lain (dashboard)
+        this.allowedLinks    = null;
     }
 
     async init() {
@@ -39,7 +64,7 @@ class WarehouseApp {
             if (!isAuth) return;
 
             this.updateUserInterface();
-            this.renderSidebarMenu();
+            await this.renderSidebarMenu(); // ← await karena fetch API
             this.setActiveMenuByCurrentPage();
             this.setupLogoutButton();
             this.triggerPageInit();
@@ -84,7 +109,7 @@ class WarehouseApp {
                 }
             }
 
-            this.currentUser = result.data;
+            this.currentUser     = result.data;
             this.isAuthenticated = true;
             Auth.saveUser(result.data);
 
@@ -135,16 +160,111 @@ class WarehouseApp {
         }
     }
 
-    renderSidebarMenu() {
+
+    async renderSidebarMenu() {
         try {
             const menuEl = document.getElementById('sidebar-menu');
             if (!menuEl) return;
 
-            // Ambil role_code user yang sedang login
             const userRoleCode = this.currentUser?.role_code || '';
 
-            // Filter menu: tampilkan hanya jika tidak ada roles restriction,
-            // atau role user ada di dalam array roles menu tersebut
+            // ADMIN: tampil semua menu, tidak perlu fetch API
+            if (userRoleCode === 'ADMIN') {
+                // Null = ADMIN = semua akses diizinkan
+                this.allowedLinks      = null;
+                window.appAllowedLinks = null;
+
+                menuEl.innerHTML = SIDEBAR_MENUS.map(menu => `
+                    <li class="menu-item">
+                        <a href="${menu.href}" class="menu-link">
+                            <span>${menu.icon}</span>
+                            <span>${menu.label}</span>
+                        </a>
+                    </li>
+                `).join('');
+
+                console.log('[Nav] ✓ Sidebar rendered (ADMIN - full access)');
+                return;
+            }
+
+            // Non-ADMIN: fetch daftar menu yang diizinkan dari API
+            const res = await fetch('/api/menus/by-role', {
+                method: 'GET',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            if (!res.ok) throw new Error('API error: ' + res.status);
+
+            const result = await res.json();
+
+            if (!result.success || !result.data) {
+                throw new Error('Response API tidak valid');
+            }
+
+            // Kumpulkan semua menu_link & submenu_link yang diizinkan dari API
+            const allowedLinks = new Set();
+            result.data.forEach(menu => {
+                if (menu.menu_link && menu.menu_link !== '#') {
+                    allowedLinks.add(menu.menu_link.toLowerCase());
+                }
+                if (menu.submenus && menu.submenus.length > 0) {
+                    menu.submenus.forEach(sub => {
+                        if (sub.submenu_link && sub.submenu_link !== '#') {
+                            allowedLinks.add(sub.submenu_link.toLowerCase());
+                        }
+                    });
+                }
+            });
+
+            // Expose ke window agar dashboard bisa menggunakannya
+            this.allowedLinks      = allowedLinks;
+            window.appAllowedLinks = allowedLinks;
+
+           
+            const visibleMenus = SIDEBAR_MENUS.filter(menu => {
+                // Lewati menu yang punya roles restriction (users, roles) —
+                // menu ini diatur lewat roles array, bukan lewat DB user_menus
+                if (menu.roles) {
+                    return menu.roles.includes(userRoleCode);
+                }
+
+                // Cek apakah href menu ada di allowedLinks menggunakan peta eksplisit
+                const dbLink = HREF_TO_DB_LINK[menu.href];
+                if (!dbLink) return false;
+                return allowedLinks.has(dbLink.toLowerCase());
+            });
+
+            menuEl.innerHTML = visibleMenus.map(menu => `
+                <li class="menu-item">
+                    <a href="${menu.href}" class="menu-link">
+                        <span>${menu.icon}</span>
+                        <span>${menu.label}</span>
+                    </a>
+                </li>
+            `).join('');
+
+            console.log('[Nav] ✓ Sidebar rendered from API (' + visibleMenus.length + ' menu)');
+
+        } catch (error) {
+            // Fallback: filter dari roles array di SIDEBAR_MENUS (logika lama)
+            console.warn('[Nav] Fallback ke filter static:', error.message);
+
+            // Saat fallback, set allowedLinks ke Set kosong (aman)
+            window.appAllowedLinks = new Set();
+            this._renderSidebarMenuStatic();
+        }
+    }
+
+    /**
+     * Fallback: logika render lama — filter berdasarkan roles array di SIDEBAR_MENUS*/
+    _renderSidebarMenuStatic() {
+        try {
+            const menuEl = document.getElementById('sidebar-menu');
+            if (!menuEl) return;
+
+            const userRoleCode = this.currentUser?.role_code || '';
+
             const visibleMenus = SIDEBAR_MENUS.filter(menu => {
                 if (!menu.roles) return true;
                 return menu.roles.includes(userRoleCode);
@@ -159,9 +279,9 @@ class WarehouseApp {
                 </li>
             `).join('');
 
-            console.log('[Nav] ✓ Sidebar menu rendered');
+            console.log('[Nav] ✓ Sidebar rendered (static fallback)');
         } catch (error) {
-            console.error('[Nav] Error rendering sidebar:', error);
+            console.error('[Nav] Error rendering sidebar static:', error);
         }
     }
 
@@ -185,21 +305,30 @@ class WarehouseApp {
     isMenuMatch(currentPath, menuHref) {
         if (!menuHref || menuHref === '#') return false;
 
-        const normalize = (p) => p
-            .replace(/\.html$/, '')
-            .replace(/\/$/, '')
-            .toLowerCase() || '/';
+        const normalize = (p) => {
+            if (!p) return '/';
+
+            // Hilangkan .html & trailing slash
+            p = p.replace(/\.html$/, '').replace(/\/$/, '');
+
+            // tambah '/dashboard' untuk server route
+            if (p === '' || p === '/index' || p === '/dashboard') return '/';
+
+            return p.toLowerCase();
+        };
 
         const current = normalize(currentPath);
         const menu    = normalize(menuHref);
 
+        // Match exact
         if (current === menu) return true;
 
-        if (menu === '/index' || menu === '') {
-            return current === '/' || current === '/index';
+        // Khusus dashboard
+        if (menu === '/') {
+            return current === '/';
         }
 
-        return current === menu;
+        return false;
     }
 
     setupLogoutButton() {

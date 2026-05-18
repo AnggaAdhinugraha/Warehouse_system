@@ -12,7 +12,7 @@ class ExcelExporter {
 
         worksheet.properties.defaultRowHeight = 20;
 
-        // ✅ Set columns DULU sebelum merge/add rows
+        // Set columns dulu sebelum merge/add rows
         worksheet.columns = columns.map(col => ({
             key:   col.key,
             width: col.width || 15,
@@ -28,6 +28,7 @@ class ExcelExporter {
         titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
         worksheet.getRow(1).height = 35;
 
+
         // ---- Baris 2: Timestamp ----
         worksheet.mergeCells(`A2:${lastCol}2`);
         const dateCell   = worksheet.getCell('A2');
@@ -36,8 +37,10 @@ class ExcelExporter {
         dateCell.alignment = { vertical: 'middle', horizontal: 'right' };
         worksheet.getRow(2).height = 18;
 
+
         // ---- Baris 3: Kosong ----
         worksheet.addRow([]);
+
 
         // ---- Baris 4: Header kolom ----
         const headerValues = columns.map(col => col.header);
@@ -54,6 +57,7 @@ class ExcelExporter {
                 right:  { style: 'thin', color: { argb: 'FFFFFFFF' } },
             };
         });
+
 
         // ---- Baris 5+: Data ----
         data.forEach((item, index) => {
@@ -74,6 +78,7 @@ class ExcelExporter {
                 };
             });
         });
+
 
         // ---- Auto-fit lebar kolom ----
         worksheet.columns.forEach((column, i) => {
@@ -103,13 +108,14 @@ class ExcelExporter {
             const worksheet = workbook.addWorksheet(sheet.name);
             worksheet.properties.defaultRowHeight = 20;
 
-            // ✅ Set columns DULU
+            // set columns dulu
             worksheet.columns = sheet.columns.map(col => ({
                 key:   col.key,
                 width: col.width || 15,
             }));
 
             const lastCol = String.fromCharCode(64 + sheet.columns.length);
+
 
             // Judul
             worksheet.mergeCells(`A1:${lastCol}1`);
@@ -120,6 +126,7 @@ class ExcelExporter {
             titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
             worksheet.getRow(1).height = 35;
 
+
             // Timestamp
             worksheet.mergeCells(`A2:${lastCol}2`);
             const dateCell   = worksheet.getCell('A2');
@@ -128,8 +135,10 @@ class ExcelExporter {
             dateCell.alignment = { vertical: 'middle', horizontal: 'right' };
             worksheet.getRow(2).height = 18;
 
+
             // Baris kosong
             worksheet.addRow([]);
+
 
             // Header
             const headerValues = sheet.columns.map(col => col.header);
@@ -146,6 +155,7 @@ class ExcelExporter {
                     right:  { style: 'thin', color: { argb: 'FFFFFFFF' } },
                 };
             });
+
 
             // Data
             sheet.data.forEach((item, index) => {
@@ -167,6 +177,7 @@ class ExcelExporter {
                 });
             });
 
+            
             // Auto-fit
             worksheet.columns.forEach((column, i) => {
                 const headerLen = (sheet.columns[i]?.header || '').length;

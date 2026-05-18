@@ -1,87 +1,87 @@
-const db = require('../database/db'); // Mengimpor modul koneksi database
-const response = require('../helpers/response'); // Mengimpor helper untuk format respons API
+// controllers/itemsController.js
+const db       = require('../database/db');
+const response = require('../helpers/response');
 
-// GET /items — Mengambil semua data barang dengan fitur pencarian, filter status, dan paginasi
+const MAX_STOCK = 5000;
+
+// GET /items
 exports.getAll = async (req, res, next) => {
     try {
-        const page   = parseInt(req.query.page)  || 1;  // Nomor halaman saat ini, default halaman 1
-        const limit  = parseInt(req.query.limit) || 15; // Jumlah data per halaman, default 15
-        const search = req.query.search?.trim()  || ''; // Kata kunci pencarian, default string kosong
-        const status = req.query.status          || ''; // Filter berdasarkan status barang, default semua status
-        const offset = (page - 1) * limit;              // Menghitung posisi data awal untuk query paginasi
+        const page   = parseInt(req.query.page)  || 1;
+        const limit  = parseInt(req.query.limit) || 15;
+        const search = req.query.search?.trim()  || '';
+        const status = req.query.status          || '';
+        const offset = (page - 1) * limit;
 
-        let whereClauses = []; // Array untuk menampung kondisi WHERE yang akan digabungkan
-        let params       = []; // Array untuk menampung nilai parameter query secara berurutan
+        let whereClauses = [];
+        let params       = [];
 
         if (search) {
-            whereClauses.push('(i.item_name LIKE ? OR i.description LIKE ?)'); // Menambahkan kondisi pencarian pada nama dan deskripsi barang
-            params.push(`%${search}%`, `%${search}%`); // Menambahkan nilai pencarian untuk kedua kolom
+            whereClauses.push('(i.item_name LIKE ? OR i.description LIKE ?)');
+            params.push(`%${search}%`, `%${search}%`);
         }
         if (status) {
-            whereClauses.push('i.status = ?'); // Menambahkan kondisi filter berdasarkan status barang
-            params.push(status); // Menambahkan nilai status ke parameter query
+            whereClauses.push('i.status = ?');
+            params.push(status);
         }
 
-        const where = whereClauses.length ? 'WHERE ' + whereClauses.join(' AND ') : ''; // Menggabungkan semua kondisi WHERE, kosong jika tidak ada filter
+        const where = whereClauses.length ? 'WHERE ' + whereClauses.join(' AND ') : '';
 
-        // Menghitung total data barang yang sesuai filter untuk keperluan paginasi
         const countRows = await db.query(
             `SELECT COUNT(*) as total FROM items i ${where}`, params
         );
-        const total = parseInt(countRows[0].total); // Mengambil nilai total sebagai integer
+        const total = parseInt(countRows[0].total);
 
-        // Mengambil data barang beserta nama supplier dan stok tersedia, diurutkan dan dibatasi sesuai paginasi
-        // JOIN inventory untuk ambil on_hand_qty
         const rows = await db.query(
             `SELECT i.*, s.supplier_name,
                     COALESCE(inv.on_hand_qty, 0) as on_hand_qty
              FROM items i
-             LEFT JOIN suppliers s ON i.supplier_id = s.supplier_id
-             LEFT JOIN inventory inv ON i.item_id = inv.item_id
+             LEFT JOIN suppliers s   ON i.supplier_id = s.supplier_id
+             LEFT JOIN inventory inv ON i.item_id     = inv.item_id
              ${where}
              ORDER BY i.item_name
              LIMIT ? OFFSET ?`,
             [...params, limit, offset]
         );
 
-        return response.paginated(res, rows, total, page, limit, 'Barang berhasil diambil'); // Mengembalikan respons dengan format data terpaginasi
+        return response.paginated(res, rows, total, page, limit, 'Barang berhasil diambil');
     } catch (error) {
-        next(error); // Meneruskan error ke middleware penanganan error
+        next(error);
     }
 };
 
-// GET /items/low-stock — Mengambil daftar barang yang stoknya di bawah batas minimum
+// GET /items/low-stock
 exports.getLowStock = async (req, res, next) => {
     try {
-        // Ambil item dengan stok di bawah minimum
         const rows = await db.query(`
-            SELECT 
+            SELECT
                 i.*,
                 s.supplier_name,
-                CASE 
-                    WHEN i.on_hand_qty = 0 THEN 'OUT_OF_STOCK' -- Stok habis
-                    WHEN i.on_hand_qty < i.min_stock THEN 'BELOW_MIN' -- Stok di bawah minimum
-                    ELSE 'NORMAL' -- Stok normal
-                END as stock_status
+                COALESCE(inv.on_hand_qty, 0) AS on_hand_qty,
+                CASE
+                    WHEN COALESCE(inv.on_hand_qty, 0) = 0           THEN 'OUT_OF_STOCK'
+                    WHEN COALESCE(inv.on_hand_qty, 0) < i.min_stock THEN 'BELOW_MIN'
+                    ELSE 'NORMAL'
+                END AS stock_status
             FROM items i
-            LEFT JOIN suppliers s ON i.supplier_id = s.supplier_id
-            WHERE i.on_hand_qty < i.min_stock
-            ORDER BY i.on_hand_qty ASC
+            LEFT JOIN suppliers s   ON i.supplier_id = s.supplier_id
+            LEFT JOIN inventory inv ON i.item_id     = inv.item_id
+            WHERE COALESCE(inv.on_hand_qty, 0) < i.min_stock
+            ORDER BY COALESCE(inv.on_hand_qty, 0) ASC
             LIMIT 10
         `);
 
-        return response.success(res, rows, 'Barang dengan stok rendah berhasil diambil kembali'); // Mengembalikan respons sukses beserta data barang stok rendah
+        return response.success(res, rows, 'Barang dengan stok rendah berhasil diambil kembali');
     } catch (error) {
-        next(error); // Meneruskan error ke middleware penanganan error
+        next(error);
     }
 };
 
-// GET /items/:id — Mengambil detail satu barang berdasarkan ID
+// GET /items/:id
 exports.getById = async (req, res, next) => {
     try {
-        const { id } = req.params; // Mengambil ID barang dari parameter URL
+        const { id } = req.params;
 
-        // Ambil data item berdasarkan ID
         const rows = await db.query(
             `SELECT i.*, s.supplier_name
              FROM items i
@@ -90,107 +90,244 @@ exports.getById = async (req, res, next) => {
             [id]
         );
 
-        // Jika tidak ditemukan
-        if (rows.length === 0) return response.notFound(res, 'Item tidak ditemukan'); // Mengembalikan 404 jika barang tidak ditemukan
-
-        return response.success(res, rows[0], 'Barang berhasil diambil'); // Mengembalikan data barang yang ditemukan
+        if (rows.length === 0) return response.notFound(res, 'Item tidak ditemukan');
+        return response.success(res, rows[0], 'Barang berhasil diambil');
     } catch (error) {
-        next(error); // Meneruskan error ke middleware penanganan error
+        next(error);
     }
 };
 
-
-// POST /items — Menambahkan barang baru beserta stok awal ke inventory
+// POST /items
 exports.create = async (req, res, next) => {
     try {
         const {
             item_name, description, supplier_id,
             std_qty, min_stock, max_stock,
             unit_cost, unit_retail, status,
-            initial_stock  // ← stok awal saat barang pertama kali ditambahkan
-        } = req.body; // Mengambil semua data barang dari body request
+            initial_stock
+        } = req.body;
 
-        const created_id = parseInt(req.user.user_id); // Mengambil ID pengguna yang sedang login sebagai pembuat data
+        const created_id = parseInt(req.user.user_id);
 
-        // Validasi: stok minimum harus lebih kecil dari stok maksimum
-        if (parseInt(min_stock) >= parseInt(max_stock)) {
-            return response.badRequest(res, 'Stok minimum harus lebih kecil dari stok maksimum');
+        // Validasi nama barang
+        if (!item_name || item_name.toString().trim() === '') {
+            return response.badRequest(res, 'Nama barang wajib diisi');
+        }
+        // Validasi: nama barang hanya boleh huruf dan spasi
+        if (!/^[a-zA-Z\s]+$/.test(item_name.toString().trim())) {
+            return response.badRequest(res, 'Nama barang hanya boleh berisi huruf dan spasi');
         }
 
-        // Validasi: harga modal harus lebih kecil dari harga jual
-        if (parseInt(unit_cost) >= parseInt(unit_retail)) {
+        if (!description || description.toString().trim() === '') {
+            return response.badRequest(res, 'Deskripsi wajib diisi');
+        }
+        if (!supplier_id) {
+            return response.badRequest(res, 'Supplier wajib dipilih');
+        }
+        if (min_stock === undefined || min_stock === null || min_stock === '') {
+            return response.badRequest(res, 'Stok minimum wajib diisi');
+        }
+        if (max_stock === undefined || max_stock === null || max_stock === '') {
+            return response.badRequest(res, 'Stok maksimum wajib diisi');
+        }
+        if (unit_cost === undefined || unit_cost === null || unit_cost === '') {
+            return response.badRequest(res, 'Harga modal wajib diisi');
+        }
+        if (unit_retail === undefined || unit_retail === null || unit_retail === '') {
+            return response.badRequest(res, 'Harga jual wajib diisi');
+        }
+
+        const parsedStdQty     = parseInt(std_qty);
+        const parsedMinStock   = parseInt(min_stock);
+        const parsedMaxStock   = parseInt(max_stock);
+        const parsedUnitCost   = parseInt(unit_cost);
+        const parsedUnitRetail = parseInt(unit_retail);
+
+        // std_qty wajib diisi dan minimal 1
+        if (!std_qty && std_qty !== 0) {
+            return response.badRequest(res, 'Qty standar order wajib diisi');
+        }
+        if (isNaN(parsedStdQty) || parsedStdQty < 1) {
+            return response.badRequest(res, 'Qty standar order harus berupa angka dan minimal 1');
+        }
+
+        if (isNaN(parsedMinStock) || isNaN(parsedMaxStock)) {
+            return response.badRequest(res, 'Stok minimum dan maksimum harus berupa angka');
+        }
+        if (isNaN(parsedUnitCost) || isNaN(parsedUnitRetail)) {
+            return response.badRequest(res, 'Harga modal dan harga jual harus berupa angka');
+        }
+
+        if (parsedMinStock < 0 || parsedMaxStock < 0) {
+            return response.badRequest(res, 'Stok minimum dan maksimum tidak boleh negatif');
+        }
+        if (parsedUnitCost < 0 || parsedUnitRetail < 0) {
+            return response.badRequest(res, 'Harga modal dan harga jual tidak boleh negatif');
+        }
+
+        // Validasi batas maksimal stok
+        if (parsedMinStock > MAX_STOCK) {
+            return response.badRequest(res, `Stok minimum tidak boleh melebihi ${MAX_STOCK}`);
+        }
+        if (parsedMaxStock > MAX_STOCK) {
+            return response.badRequest(res, `Stok maksimum tidak boleh melebihi ${MAX_STOCK}`);
+        }
+
+        if (parsedMinStock >= parsedMaxStock) {
+            return response.badRequest(res, 'Stok minimum harus lebih kecil dari stok maksimum');
+        }
+        if (parsedUnitCost >= parsedUnitRetail) {
             return response.badRequest(res, 'Harga modal harus lebih kecil dari harga jual');
         }
 
-        // Validasi: stok awal tidak boleh melebihi stok maksimum
-        const stockAwal = parseInt(initial_stock) || 0; // Mengkonversi stok awal ke integer, default 0 jika tidak diisi
-        if (stockAwal > parseInt(max_stock)) {
+        // initial_stock wajib diisi
+        if (initial_stock === undefined || initial_stock === null || initial_stock === '') {
+            return response.badRequest(res, 'Stok awal wajib diisi. Masukkan 0 jika belum ada stok.');
+        }
+
+        const stockAwal = parseInt(initial_stock);
+        if (isNaN(stockAwal) || stockAwal < 0) {
+            return response.badRequest(res, 'Stok awal harus berupa angka dan tidak boleh negatif');
+        }
+
+        if (stockAwal > MAX_STOCK) {
+            return response.badRequest(res, `Stok awal tidak boleh melebihi ${MAX_STOCK}`);
+        }
+
+        if (stockAwal > parsedMaxStock) {
             return response.badRequest(res,
-                `Stok tersedia (${stockAwal}) melebihi jumlah maksimum stok (${parseInt(max_stock)})`
+                `Stok tersedia (${stockAwal}) melebihi jumlah maksimum stok (${parsedMaxStock})`
             );
         }
 
-        // Menyimpan data barang baru ke tabel items
         const result = await db.query(
-            `INSERT INTO items 
-                (item_name, description, supplier_id, std_qty, min_stock, max_stock, unit_cost, unit_retail, status, created_id)
+            `INSERT INTO items
+                (item_name, description, supplier_id, std_qty, min_stock, max_stock,
+                 unit_cost, unit_retail, status, created_id)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
-                item_name, description, supplier_id,
-                parseInt(std_qty),
-                parseInt(min_stock) || 0, // Default 0 jika tidak diisi
-                parseInt(max_stock),
-                parseInt(unit_cost),
-                parseInt(unit_retail),
-                status || 'A', // Default status 'A' (Active) jika tidak diisi
-                created_id
+                item_name.toString().trim(), description, supplier_id,
+                parsedStdQty, parsedMinStock, parsedMaxStock,
+                parsedUnitCost, parsedUnitRetail,
+                status || 'A', created_id
             ]
         );
 
-        const itemId = result.insertId; // Mengambil ID barang yang baru saja dibuat
+        const itemId = result.insertId;
 
-        // Simpan stok awal ke inventory
         await db.query(
             `INSERT INTO inventory (item_id, on_hand_qty, on_ordered_qty, created_at)
              VALUES (?, ?, 0, NOW())`,
             [itemId, stockAwal]
         );
 
-        return response.created(res, { item_id: itemId }, 'Barang berhasil ditambahkan'); // Mengembalikan respons sukses dengan ID barang yang baru dibuat
+        return response.created(res, { item_id: itemId }, 'Barang berhasil ditambahkan');
 
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {
-            return response.conflict(res, 'Barang dengan nama tersebut sudah ada'); // Menangani error duplikasi nama barang
+            return response.conflict(res, 'Barang dengan nama tersebut sudah ada');
         }
-        next(error); // Meneruskan error lainnya ke middleware penanganan error
+        next(error);
     }
 };
 
-// ==========================
-// PUT /items/:id — Memperbarui data barang yang sudah ada
-// ==========================
+// PUT /items/:id
 exports.update = async (req, res, next) => {
     try {
-        const { id } = req.params; // Mengambil ID barang dari parameter URL
+        const { id } = req.params;
         const {
             item_name, description, supplier_id,
             std_qty, min_stock, max_stock,
             unit_cost, unit_retail, status
-        } = req.body; // Mengambil data yang akan diperbarui dari body request
+        } = req.body;
 
-        const updated_id = parseInt(req.user.user_id); // Mengambil ID pengguna yang sedang login sebagai pengubah data
+        const updated_id = parseInt(req.user.user_id);
 
-        // Validasi: stok minimum harus lebih kecil dari stok maksimum
-        if (parseInt(min_stock) >= parseInt(max_stock)) {
-            return response.badRequest(res, 'Stok minimum harus lebih kecil dari stok maksimum');
+        // Validasi nama barang
+        if (!item_name || item_name.toString().trim() === '') {
+            return response.badRequest(res, 'Nama barang wajib diisi');
+        }
+        // Validasi: nama barang hanya boleh huruf dan spasi
+        if (!/^[a-zA-Z\s]+$/.test(item_name.toString().trim())) {
+            return response.badRequest(res, 'Nama barang hanya boleh berisi huruf dan spasi');
         }
 
-        // Validasi: harga modal harus lebih kecil dari harga jual
-        if (parseInt(unit_cost) >= parseInt(unit_retail)) {
-            return response.badRequest(res, 'Harga modal harus lebih kecil dari harga jual');
+        if (!description || description.toString().trim() === '') {
+            return response.badRequest(res, 'Deskripsi wajib diisi');
+        }
+        if (!supplier_id) {
+            return response.badRequest(res, 'Supplier wajib dipilih');
+        }
+        if (min_stock === undefined || min_stock === null || min_stock === '') {
+            return response.badRequest(res, 'Stok minimum wajib diisi');
+        }
+        if (max_stock === undefined || max_stock === null || max_stock === '') {
+            return response.badRequest(res, 'Stok maksimum wajib diisi');
+        }
+        if (unit_cost === undefined || unit_cost === null || unit_cost === '') {
+            return response.badRequest(res, 'Harga modal wajib diisi');
+        }
+        if (unit_retail === undefined || unit_retail === null || unit_retail === '') {
+            return response.badRequest(res, 'Harga jual wajib diisi');
         }
 
-        // Menjalankan query UPDATE untuk memperbarui semua kolom barang berdasarkan ID
+        const parsedStdQty     = parseInt(std_qty);
+        const parsedMinStock   = parseInt(min_stock);
+        const parsedMaxStock   = parseInt(max_stock);
+        const parsedUnitCost   = parseInt(unit_cost);
+        const parsedUnitRetail = parseInt(unit_retail);
+
+        // std_qty wajib diisi dan minimal 1
+        if (!std_qty && std_qty !== 0) {
+            return response.badRequest(res, 'Qty standar order wajib diisi !');
+        }
+        if (isNaN(parsedStdQty) || parsedStdQty < 1) {
+            return response.badRequest(res, 'Qty standar order harus berupa angka dan minimal 1 !');
+        }
+
+        if (isNaN(parsedMinStock) || isNaN(parsedMaxStock)) {
+            return response.badRequest(res, 'Stok minimum dan maksimum harus berupa angka !');
+        }
+        if (isNaN(parsedUnitCost) || isNaN(parsedUnitRetail)) {
+            return response.badRequest(res, 'Harga modal dan harga jual harus berupa angka !');
+        }
+
+        if (parsedMinStock < 0 || parsedMaxStock < 0) {
+            return response.badRequest(res, 'Stok minimum dan maksimum tidak boleh negatif !');
+        }
+        if (parsedUnitCost < 0 || parsedUnitRetail < 0) {
+            return response.badRequest(res, 'Harga modal dan harga jual tidak boleh negatif !');
+        }
+
+        // Validasi batas maksimal stok
+        if (parsedMinStock > MAX_STOCK) {
+            return response.badRequest(res, `Stok minimum tidak boleh melebihi ${MAX_STOCK} !`);
+        }
+        if (parsedMaxStock > MAX_STOCK) {
+            return response.badRequest(res, `Stok maksimum tidak boleh melebihi ${MAX_STOCK} !`);
+        }
+
+        if (parsedMinStock >= parsedMaxStock) {
+            return response.badRequest(res, 'Stok minimum harus lebih kecil dari stok maksimum !');
+        }
+        if (parsedUnitCost >= parsedUnitRetail) {
+            return response.badRequest(res, 'Harga modal harus lebih kecil dari harga jual !');
+        }
+
+        // Cek stok tersedia sebelum update max_stock
+        const inventory = await db.query(
+            'SELECT COALESCE(on_hand_qty, 0) AS on_hand_qty FROM inventory WHERE item_id = ?',
+            [id]
+        );
+        if (inventory.length > 0) {
+            const onHandQty = parseFloat(inventory[0].on_hand_qty);
+            if (onHandQty > parsedMaxStock) {
+                return response.badRequest(res,
+                    `Stok maksimum tidak bisa diubah menjadi ${parsedMaxStock} karena stok tersedia saat ini (${onHandQty}) melebihi nilai tersebut. Kurangi stok terlebih dahulu melalui menu inventory !.`
+                );
+            }
+        }
+
         const result = await db.query(
             `UPDATE items
              SET item_name   = ?,
@@ -205,81 +342,64 @@ exports.update = async (req, res, next) => {
                  updated_id  = ?
              WHERE item_id = ?`,
             [
-                item_name, description, supplier_id,
-                parseInt(std_qty),
-                parseInt(min_stock) || 0, // Default 0 jika tidak diisi
-                parseInt(max_stock),
-                parseInt(unit_cost),
-                parseInt(unit_retail),
-                status,
-                updated_id,
-                id
+                item_name.toString().trim(), description, supplier_id,
+                parsedStdQty, parsedMinStock, parsedMaxStock,
+                parsedUnitCost, parsedUnitRetail,
+                status, updated_id, id
             ]
         );
 
-        if (result.affectedRows === 0) return response.notFound(res, 'Barang tidak ditemukan'); // Jika tidak ada baris yang terpengaruh, berarti barang tidak ditemukan
-
-        return response.success(res, null, 'Barang berhasil diperbarui'); // Mengembalikan respons sukses
+        if (result.affectedRows === 0) return response.notFound(res, 'Barang tidak ditemukan !');
+        return response.success(res, null, 'Barang berhasil diperbarui');
 
     } catch (error) {
-        // Handle duplicate entry
         if (error.code === 'ER_DUP_ENTRY') {
-            return response.conflict(res, `Barang dengan nama tersebut sudah ada`); // Menangani error duplikasi nama barang
+            return response.conflict(res, 'Barang dengan nama tersebut sudah ada !');
         }
-        next(error); // Meneruskan error lainnya ke middleware penanganan error
+        next(error);
     }
 };
 
-// ==========================
-// DELETE /items/by id — Menghapus barang beserta data inventarisnya
-// ==========================
+// DELETE /items/:id
 exports.remove = async (req, res, next) => {
     try {
-        const { id } = req.params; // Mengambil ID barang dari parameter URL
+        const { id } = req.params;
 
-        // Cek apakah item ada
         const items = await db.query('SELECT * FROM items WHERE item_id = ?', [id]);
-        if (items.length === 0) return response.notFound(res, 'Barang tidak ditemukan'); // Mengembalikan 404 jika barang tidak ditemukan
+        if (items.length === 0) return response.notFound(res, 'Barang tidak ditemukan !');
 
-        const item = items[0]; // Menyimpan data barang untuk digunakan pada validasi dan pesan respons
+        const item = items[0];
 
-        // Cek stok di inventory
         const inventory = await db.query(
             'SELECT on_hand_qty FROM inventory WHERE item_id = ?', [id]
         );
 
-        // Mencegah penghapusan jika barang masih memiliki stok tersedia
         if (inventory.length > 0 && parseInt(inventory[0].on_hand_qty) > 0) {
             return response.conflict(res,
-                `Barang "${item.item_name}" masih memiliki stok sebesar ${parseInt(inventory[0].on_hand_qty)}, tidak dapat dihapus`
+                `Barang "${item.item_name}" masih memiliki stok sebesar ${parseInt(inventory[0].on_hand_qty)}, jadi tidak dapat dihapus !`
             );
         }
 
-        // Cek apakah ada order aktif yang masih menggunakan barang ini
         const activeOrders = await db.query(
-            `SELECT COUNT(*) as total 
+            `SELECT COUNT(*) as total
              FROM order_details od
-             JOIN orders o ON od.order_id = o.order_id
+             JOIN orders o        ON od.order_id       = o.order_id
              JOIN order_statuses os ON o.order_status_id = os.order_status_id
-             WHERE od.item_id = ? AND os.status_code != '50'`, // status_code '50' berarti pesanan sudah selesai
+             WHERE od.item_id = ? AND os.status_code != '50'`,
             [id]
         );
 
-        // Mencegah penghapusan jika barang masih terdapat di pesanan yang aktif
         if (parseInt(activeOrders[0].total) > 0) {
             return response.conflict(res,
-                `Barang "${item.item_name}" masih terdapat di ${parseInt(activeOrders[0].total)} pesanan aktif, tidak dapat dihapus`
+                `Barang "${item.item_name}" masih terdapat di ${parseInt(activeOrders[0].total)} pesanan aktif, tidak dapat dihapus !`
             );
         }
 
-        // Hapus inventory terlebih dahulu sebelum menghapus item (menjaga integritas relasi data)
         await db.query('DELETE FROM inventory WHERE item_id = ?', [id]);
-
-        // Hapus item dari tabel items setelah inventory berhasil dihapus
         await db.query('DELETE FROM items WHERE item_id = ?', [id]);
 
-        return response.success(res, null, `Barang "${item.item_name}" berhasil dihapus`); // Mengembalikan respons sukses
+        return response.success(res, null, `Barang "${item.item_name}" berhasil dihapus !`);
     } catch (error) {
-        next(error); // Meneruskan error ke middleware penanganan error
+        next(error);
     }
 };

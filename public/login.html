@@ -1,204 +1,369 @@
 <!DOCTYPE html>
-<!-- Mendefinisikan bahwa ini adalah dokumen HTML5 -->
 <html lang="id">
 <head>
     <meta charset="UTF-8" />
-    <!-- Mengatur encoding karakter menjadi UTF-8 agar mendukung berbagai karakter -->
-    
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Membuat tampilan responsif di perangkat mobile -->
-    
     <title>Login — Sistem Manajemen Gudang</title>
-    <!-- Judul halaman yang muncul di tab browser -->
-
     <link rel="stylesheet" href="/css/style.css" />
-    <!-- Menghubungkan file CSS eksternal -->
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
 
     <style>
-        /* Container utama halaman login */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg-deep:      #0a0a0f;
+            --bg-card:      #111118;
+            --bg-input:     #1a1a24;
+            --border:       rgba(255,255,255,0.07);
+            --border-focus: rgba(99,179,237,0.5);
+            --accent:       #63b3ed;
+            --accent-glow:  rgba(99,179,237,0.15);
+            --accent-dim:   rgba(99,179,237,0.6);
+            --text-primary: #e8e8f0;
+            --text-muted:   #6b6b80;
+            --text-label:   #a0a0b8;
+            --danger-bg:    rgba(239,68,68,0.08);
+            --danger-border:rgba(239,68,68,0.25);
+            --danger-text:  #fca5a5;
+            --success-bg:   rgba(52,211,153,0.08);
+            --success-border:rgba(52,211,153,0.25);
+            --success-text: #6ee7b7;
+        }
+
+        body {
+            font-family: 'DM Mono', monospace;
+            background: var(--bg-deep);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* ── Animated background ── */
+        .bg-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Subtle grid */
+        .bg-layer::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(99,179,237,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99,179,237,0.03) 1px, transparent 1px);
+            background-size: 48px 48px;
+            animation: gridShift 20s linear infinite;
+        }
+
+        @keyframes gridShift {
+            0%   { transform: translate(0, 0); }
+            100% { transform: translate(48px, 48px); }
+        }
+
+        /* Glowing orbs */
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.18;
+            animation: orbFloat 12s ease-in-out infinite;
+        }
+
+        .orb-1 {
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, #3b82f6, transparent);
+            top: -120px; left: -120px;
+            animation-delay: 0s;
+        }
+
+        .orb-2 {
+            width: 380px; height: 380px;
+            background: radial-gradient(circle, #6366f1, transparent);
+            bottom: -80px; right: -80px;
+            animation-delay: -6s;
+        }
+
+        .orb-3 {
+            width: 220px; height: 220px;
+            background: radial-gradient(circle, #63b3ed, transparent);
+            top: 45%; left: 60%;
+            animation-delay: -3s;
+            opacity: 0.10;
+        }
+
+        @keyframes orbFloat {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33%       { transform: translate(20px, -20px) scale(1.05); }
+            66%       { transform: translate(-15px, 15px) scale(0.97); }
+        }
+
+        /* ── Login container ── */
         .login-container {
-            min-height: 100vh; /* Tinggi minimal 1 layar penuh */
-            display: flex; /* Menggunakan flexbox */
-            align-items: center; /* Vertikal center */
-            justify-content: center; /* Horizontal center */
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); /* Background gradasi */
-            padding: 20px;
-        }
-        
-        /* Card form login */
-        .login-card {
-            background: white;
-            border-radius: 12px; /* Sudut membulat */
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3); /* Efek bayangan */
+            position: relative;
+            z-index: 1;
             width: 100%;
-            max-width: 420px; /* Lebar maksimal */
-            padding: 40px;
+            max-width: 420px;
+            padding: 20px;
+            animation: cardIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
         }
-        
-        /* Header login (judul dan icon) */
+
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Card ── */
+        .login-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 40px 36px;
+            box-shadow:
+                0 0 0 1px rgba(255,255,255,0.03),
+                0 32px 80px rgba(0,0,0,0.6),
+                inset 0 1px 0 rgba(255,255,255,0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Top shimmer line */
+        .login-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 10%; right: 10%;
+            height: 1px;
+            background: linear-gradient(90deg,
+                transparent,
+                rgba(99,179,237,0.6) 40%,
+                rgba(99,179,237,0.6) 60%,
+                transparent);
+        }
+
+        /* ── Header ── */
         .login-header {
             text-align: center;
-            margin-bottom: 32px;
+            margin-bottom: 36px;
         }
-        
-        .login-header .brand-icon {
-            font-size: 48px; /* Ukuran icon */
-            margin-bottom: 16px;
-        }
-        
-        .login-header h1 {
-            font-size: 24px;
-            font-weight: 600;
-            color: #1f2937;
-            margin-bottom: 8px;
-        }
-        
-        .login-header p {
-            color: #6b7280;
-            font-size: 14px;
-        }
-        
-        /* Grup input form */
-        .form-group {
+
+        .brand-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 56px; height: 56px;
+            background: linear-gradient(135deg, rgba(99,179,237,0.15), rgba(99,179,237,0.05));
+            border: 1px solid rgba(99,179,237,0.2);
+            border-radius: 14px;
+            font-size: 26px;
             margin-bottom: 20px;
+            box-shadow: 0 0 24px rgba(99,179,237,0.1);
         }
-        
+
+        .login-header h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.3px;
+            margin-bottom: 6px;
+        }
+
+        .login-header p {
+            color: var(--text-muted);
+            font-size: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        /* ── Alert ── */
+        #alert-container { margin-bottom: 0; }
+
+        .alert {
+            padding: 11px 14px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 12px;
+            letter-spacing: 0.2px;
+            line-height: 1.5;
+            animation: alertIn 0.3s ease both;
+        }
+
+        @keyframes alertIn {
+            from { opacity: 0; transform: translateY(-6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .alert-error {
+            background: var(--danger-bg);
+            border: 1px solid var(--danger-border);
+            color: var(--danger-text);
+        }
+
+        .alert-success {
+            background: var(--success-bg);
+            border: 1px solid var(--success-border);
+            color: var(--success-text);
+        }
+
+        /* ── Form ── */
+        .form-group {
+            margin-bottom: 18px;
+        }
+
         .form-group label {
             display: block;
+            font-size: 11px;
             font-weight: 500;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: var(--text-label);
             margin-bottom: 8px;
-            color: #374151;
-            font-size: 14px;
         }
-        
+
         .form-group input {
             width: 100%;
-            padding: 12px 16px;
-            border: 1px solid #d1d5db;
+            padding: 11px 14px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
             border-radius: 8px;
-            font-size: 14px;
-            transition: all 0.2s;
-        }
-        
-        /* Efek saat input aktif */
-        .form-group input:focus {
+            font-family: 'DM Mono', monospace;
+            font-size: 13px;
+            color: var(--text-primary);
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
             outline: none;
-            border-color: #667eea;
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
         }
-        
-        /* Tombol login */
+
+        .form-group input::placeholder {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .form-group input:focus {
+            border-color: var(--border-focus);
+            background: rgba(26,26,36,0.8);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        /* ── Button ── */
         .btn-login {
             width: 100%;
             padding: 12px;
-            background: #667eea;
-            color: white;
+            margin-top: 8px;
+            background: linear-gradient(135deg, #3b82f6 0%, #63b3ed 100%);
+            color: #fff;
             border: none;
             border-radius: 8px;
-            font-size: 16px;
+            font-family: 'Syne', sans-serif;
+            font-size: 14px;
             font-weight: 600;
+            letter-spacing: 0.3px;
             cursor: pointer;
-            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+            transition: opacity 0.2s, transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 20px rgba(59,130,246,0.25);
         }
-        
-        /* Efek hover tombol */
-        .btn-login:hover {
-            background: #5568d3;
+
+        .btn-login::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.12), transparent);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .btn-login:hover:not(:disabled) {
             transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+            box-shadow: 0 8px 28px rgba(59,130,246,0.35);
         }
-        
-        /* Kondisi tombol disable */
+
+        .btn-login:hover:not(:disabled)::after {
+            opacity: 1;
+        }
+
+        .btn-login:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
         .btn-login:disabled {
-            background: #9ca3af;
+            opacity: 0.45;
             cursor: not-allowed;
             transform: none;
+            box-shadow: none;
         }
-        
-        /* Komponen alert */
-        .alert {
-            padding: 12px 16px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            font-size: 14px;
+
+        /* ── Footer tag ── */
+        .login-tag {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 11px;
+            color: var(--text-muted);
+            letter-spacing: 0.3px;
         }
-        
-        /* Alert error */
-        .alert-error {
-            background: #fee2e2;
-            border: 1px solid #fecaca;
-            color: #991b1b;
-        }
-        
-        /* Alert sukses */
-        .alert-success {
-            background: #d1fae5;
-            border: 1px solid #a7f3d0;
-            color: #065f46;
+
+        .login-tag span {
+            color: rgba(99,179,237,0.4);
         }
     </style>
 </head>
 
 <body>
-    <!-- Container utama -->
+    <div class="bg-layer">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
     <div class="login-container">
-        
-        <!-- Card login -->
         <div class="login-card">
-            
-            <!-- Header -->
+
             <div class="login-header">
                 <div class="brand-icon">📦</div>
-                <!-- Icon aplikasi -->
-
                 <h1>Sistem Manajemen Gudang</h1>
-                <!-- Judul aplikasi -->
-
-                <p>Masuk untuk melanjutkan</p>
-                <!-- Subjudul -->
+                <p>Silahkan Masukan Username dan Password</p>
             </div>
-            
-            <!-- Tempat menampilkan alert -->
+
             <div id="alert-container"></div>
-            
-            <!-- Form login -->
+
             <form id="login-form">
-                
-                <!-- Input username -->
                 <div class="form-group">
                     <label for="user_name">Username</label>
-                    <input 
-                        type="text" 
-                        id="user_name" 
-                        name="user_name" 
-                        required 
+                    <input
+                        type="text"
+                        id="user_name"
+                        name="user_name"
+                        required
                         autocomplete="username"
                         placeholder="Masukkan username"
                     />
                 </div>
-                
-                <!-- Input password -->
+
                 <div class="form-group">
                     <label for="password">Password</label>
-                    <input 
-                        type="password" 
-                        id="password" 
-                        name="password" 
-                        required 
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        required
                         autocomplete="current-password"
                         placeholder="Masukkan password"
                     />
                 </div>
-                
-                <!-- Tombol submit -->
+
                 <button type="submit" class="btn-login" id="btn-submit">
                     Masuk
                 </button>
             </form>
+
+            <div class="login-tag">Warehouse Management System</div>
+
         </div>
     </div>
 
-    <!-- Import helper API -->
     <script src="/js/utils/api.js"></script>
 
 <script>
@@ -289,5 +454,6 @@
         }
     });
 </script>
+
 </body>
 </html>

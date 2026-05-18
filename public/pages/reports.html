@@ -29,9 +29,10 @@
                 <button class="btn btn-ghost tab-btn active" data-tab="inventory">📦 Ringkasan Inventaris</button>
                 <button class="btn btn-ghost tab-btn" data-tab="order-summary">📋 Ringkasan Pesanan</button>
                 <button class="btn btn-ghost tab-btn" data-tab="order-detail">🔍 Detail Pesanan</button>
+                <button class="btn btn-ghost tab-btn" data-tab="stock-out">🚚 Pengiriman Barang</button>
             </div>
 
-            <!-- Inventory Summary Tab -->
+            <!-- ===================== Inventory Summary Tab ===================== -->
             <div id="tab-inventory">
                 <div class="card">
                     <div class="card-header">
@@ -46,24 +47,27 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Nama Barang</th><th>Nama Supplier</th>
-                                    <th class="text-right">Stok Tersedia</th>
-                                    <th class="text-right">Dalam Pesanan</th>
-                                    <th class="text-right">Min Stok</th>
-                                    <th class="text-right">Max Stok</th>
-                                    <th class="text-right">Harga</th>
-                                    <th>Status Stok</th>
+                                    <th style="text-align:center;">Nama Barang</th>
+                                    <th style="text-align:center;">Deskripsi</th>
+                                    <th style="text-align:center;">Supplier</th>
+                                    <th style="text-align:center;">Stok Tersedia</th>
+                                    <th style="text-align:center;">Dalam Pesanan</th>
+                                    <th style="text-align:center;">Min Stok</th>
+                                    <th style="text-align:center;">Max Stok</th>
+                                    <th style="text-align:center;">Harga Modal</th>
+                                    <th style="text-align:center;">Harga Jual</th>
+                                    <th style="text-align:center;">Status Stok</th>
                                 </tr>
                             </thead>
                             <tbody id="inv-report-tbody">
-                                <tr><td colspan="8" class="loading-text">Memuat…</td></tr>
+                                <tr><td colspan="10" class="loading-text">Memuat…</td></tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
             </div>
 
-            <!-- Order Summary Tab -->
+            <!-- ===================== Order Summary Tab ===================== -->
             <div id="tab-order-summary" style="display:none;">
                 <div class="card">
                     <div class="card-header">
@@ -90,11 +94,11 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Status</th>
-                                    <th class="text-right">Total Pesanan</th>
-                                    <th class="text-right">Jumlah Dipesan</th>
-                                    <th class="text-right">Jumlah Diterima</th>
-                                    <th class="text-right">Jumlah Dibatalkan</th>
+                                    <th style="text-align:center;">Status</th>
+                                    <th style="text-align:center;">Total Pesanan</th>
+                                    <th style="text-align:center;">Jumlah Dipesan</th>
+                                    <th style="text-align:center;">Jumlah Diterima</th>
+                                    <th style="text-align:center;">Jumlah Dibatalkan</th>
                                 </tr>
                             </thead>
                             <tbody id="os-tbody">
@@ -105,7 +109,8 @@
                 </div>
             </div>
 
-            <!-- Order Detail Tab -->
+            <!-- ===================== Order Detail Tab ===================== -->
+            <!-- 11 kolom sinkron dengan Excel/PDF -->
             <div id="tab-order-detail" style="display:none;">
                 <div class="card">
                     <div class="card-header">
@@ -132,16 +137,75 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th>No Pesanan</th><th>Nama Supplier</th><th>Gudang</th>
-                                    <th>Item</th>
-                                    <th class="text-right">Dipesan</th>
-                                    <th class="text-right">Diterima</th>
-                                    <th class="text-right">Dibatalkan</th>
-                                    <th>Status</th><th>Terakhir Diterima</th>
+                                    <th style="text-align:center;">No Pesanan</th>
+                                    <th style="text-align:center;">Nama Supplier</th>
+                                    <th style="text-align:center;">Gudang</th>
+                                    <th style="text-align:center;">Nama Barang</th>
+                                    <th style="text-align:center;">Dipesan</th>
+                                    <th style="text-align:center;">Diterima</th>
+                                    <th style="text-align:center;">Dibatalkan</th>
+                                    <th style="text-align:center;">Status</th>
+                                    <th style="text-align:center;">Diterima Oleh</th>
+                                    <th style="text-align:center;">Role Penerima</th>
+                                    <th style="text-align:center;">Terakhir Diterima</th>
                                 </tr>
                             </thead>
                             <tbody id="od-tbody">
-                                <tr><td colspan="9" class="text-center text-muted">Pilih rentang tanggal dan klik Cari</td></tr>
+                                <tr><td colspan="11" class="text-center text-muted">Pilih rentang tanggal dan klik Cari</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===================== Stock Out Tab ===================== -->
+            <!-- Filter status DIHAPUS — 16 kolom sinkron dengan Excel/PDF -->
+            <div id="tab-stock-out" style="display:none;">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Laporan Pengiriman Barang</span>
+                        <div class="flex gap-sm">
+                            <button class="btn btn-ghost btn-sm" id="btn-so-excel">⬇ Excel</button>
+                            <button class="btn btn-ghost btn-sm" id="btn-so-pdf">⬇ PDF</button>
+                        </div>
+                    </div>
+                    <div class="toolbar" style="margin-bottom:1rem;">
+                        <div class="form-group">
+                            <label class="form-label">Dari</label>
+                            <input type="date" id="so-from" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Sampai</label>
+                            <input type="date" id="so-to" class="form-control" />
+                        </div>
+                        <!-- Filter status DIHAPUS sesuai permintaan -->
+                        <div style="display:flex;align-items:flex-end;">
+                            <button class="btn btn-primary" id="btn-so-search">Cari</button>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="text-align:center;">No Transaksi</th>
+                                    <th style="text-align:center;">Nama Barang</th>
+                                    <th style="text-align:center;">Toko</th>
+                                    <th style="text-align:center;">Kode Toko</th>
+                                    <th style="text-align:center;">Jml Keluar</th>
+                                    <th style="text-align:center;">Harga Modal</th>
+                                    <th style="text-align:center;">Harga Jual</th>
+                                    <th style="text-align:center;">Status</th>
+                                    <th style="text-align:center;">Dibuat Oleh</th>
+                                    <th style="text-align:center;">Role Pembuat</th>
+                                    <th style="text-align:center;">Disetujui Oleh</th>
+                                    <th style="text-align:center;">Role Penyetuju</th>
+                                    <th style="text-align:center;">Tgl Disetujui</th>
+                                    <th style="text-align:center;">Catatan</th>
+                                    <th style="text-align:center;">Tgl Dibuat</th>
+                                </tr>
+                            </thead>
+                            <tbody id="so-report-tbody">
+                                <tr><td colspan="16" class="text-center text-muted">Pilih rentang tanggal dan klik Cari</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -151,7 +215,8 @@
         </div>
     </div>
 </div>
-<footer class="app-footer" id="app-footer"></footer>
+
+<footer class="app-footer" id="app-footer" style="color: var(--color-text-primary);">Created By Angga Adhinugraha</footer>
 <script src="/js/utils/api.js"></script>
 <script src="/js/utils/format.js"></script>
 <script src="/js/utils/toast.js"></script>

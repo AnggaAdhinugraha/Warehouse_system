@@ -10,11 +10,11 @@
         const search = document.getElementById('search-input').value.trim();
         const status = document.getElementById('filter-status').value;
         const tbody  = document.getElementById('data-tbody');
-        tbody.innerHTML = '<tr><td colspan="10" class="loading-text">Memuat…</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="12" class="loading-text">Memuat…</td></tr>';
 
         const res = await api.getWithParams('/stores', { page, limit: 15, search, status });
-        if (!res?.success) { tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted">Gagal memuat data</td></tr>'; return; }
-        if (!res.data.length) { renderEmptyTable('data-tbody', 10); return; }
+        if (!res?.success) { tbody.innerHTML = '<tr><td colspan="12" class="text-center text-muted">Gagal memuat data</td></tr>'; return; }
+        if (!res.data.length) { renderEmptyTable('data-tbody', 12); return; }
 
         const offset = (res.pagination.page - 1) * res.pagination.limit;
         tbody.innerHTML = res.data.map((s, i) => `
@@ -25,6 +25,8 @@
                 <td>${s.email || '–'}</td>
                 <td>${s.phone_number || '–'}</td>
                 <td>${s.city || '–'}</td>
+                <td>${s.regency || '–'}</td>
+                <td>${s.address || '–'}</td>
                 <td>${s.status === 'A'
                     ? '<span class="badge badge-success">Aktif</span>'
                     : '<span class="badge badge-danger">Tutup</span>'
@@ -58,12 +60,94 @@
     function closeModal() {
         document.getElementById('data-modal').classList.remove('open');
         clearForm();
+        clearErrors();
     }
 
     function clearForm() {
         ['f-id','f-code','f-name','f-email','f-phone','f-city','f-regency','f-address']
             .forEach(id => document.getElementById(id).value = '');
         document.getElementById('f-status').value = 'A';
+    }
+
+    function showError(fieldId, message) {
+        const field = document.getElementById(fieldId);
+        if (!field) return;
+        field.classList.add('input-error');
+        let errEl = field.parentElement.querySelector('.field-error-msg');
+        if (!errEl) {
+            errEl = document.createElement('small');
+            errEl.className = 'field-error-msg';
+            errEl.style.cssText = 'color:#e74c3c;font-size:0.78rem;margin-top:2px;display:block;';
+            field.parentElement.appendChild(errEl);
+        }
+        errEl.textContent = message;
+    }
+
+    function clearErrors() {
+        document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
+        document.querySelectorAll('.field-error-msg').forEach(el => el.remove());
+    }
+
+    function validateForm(isEdit = false) {
+        clearErrors();
+        let valid = true;
+
+        const code    = document.getElementById('f-code').value.trim();
+        const name    = document.getElementById('f-name').value.trim();
+        const email   = document.getElementById('f-email').value.trim();
+        const phone   = document.getElementById('f-phone').value.trim();
+        const city    = document.getElementById('f-city').value.trim();
+        const regency = document.getElementById('f-regency').value.trim();
+        const address = document.getElementById('f-address').value.trim();
+
+        if (!code) {
+            showError('f-code', 'Kode toko wajib diisi');
+            valid = false;
+        } else if (!/^\d+$/.test(code)) {
+            showError('f-code', 'Kode toko hanya boleh berisi angka');
+            valid = false;
+        } else if (code.length > 5) {
+            showError('f-code', 'Kode toko maksimal 5 karakter');
+            valid = false;
+        }
+
+        if (!name) {
+            showError('f-name', 'Nama toko wajib diisi');
+            valid = false;
+        }
+
+        if (!email) {
+            showError('f-email', 'Email wajib diisi');
+            valid = false;
+        } else if (!/^[^\s@]+@gmail\.com$/.test(email)) {
+            showError('f-email', 'Email harus menggunakan format @gmail.com');
+            valid = false;
+        }
+
+        if (!phone) {
+            showError('f-phone', 'Nomor telepon wajib diisi');
+            valid = false;
+        } else if (!/^\d+$/.test(phone)) {
+            showError('f-phone', 'Nomor telepon hanya boleh berisi angka');
+            valid = false;
+        }
+
+        if (!city) {
+            showError('f-city', 'Kota wajib diisi');
+            valid = false;
+        }
+
+        if (!regency) {
+            showError('f-regency', 'Kabupaten wajib diisi');
+            valid = false;
+        }
+
+        if (!address) {
+            showError('f-address', 'Alamat wajib diisi');
+            valid = false;
+        }
+
+        return valid;
     }
 
     async function openEdit(id) {
@@ -90,7 +174,11 @@
     }
 
     async function save() {
-        const id = document.getElementById('f-id').value;
+        const id     = document.getElementById('f-id').value;
+        const isEdit = !!id;
+
+        if (!validateForm(isEdit)) return;
+
         const payload = {
             store_code:   document.getElementById('f-code').value.trim(),
             store_name:   document.getElementById('f-name').value.trim(),
@@ -102,23 +190,6 @@
             status:       document.getElementById('f-status').value,
         };
 
-        // Validasi saat TAMBAH — semua kolom wajib diisi
-        if (!id) {
-            if (!payload.store_code)    { toast.warning('Kode toko wajib diisi');      return; }
-            if (!payload.store_name)    { toast.warning('Nama toko wajib diisi');      return; }
-            if (!payload.email)         { toast.warning('Email wajib diisi');           return; }
-            if (!payload.phone_number)  { toast.warning('Nomor telepon wajib diisi'); return; }
-            if (!payload.city)          { toast.warning('Kota wajib diisi');            return; }
-            if (!payload.regency)       { toast.warning('Kabupaten wajib diisi');       return; }
-            if (!payload.address)       { toast.warning('Alamat wajib diisi');          return; }
-        } else {
-            // Validasi saat EDIT — minimal kode dan nama tetap wajib
-            if (!payload.store_code || !payload.store_name) {
-                toast.warning('Kode dan Nama toko wajib diisi');
-                return;
-            }
-        }
-
         const res = id ? await api.put(`/stores/${id}`, payload) : await api.post('/stores', payload);
         if (res?.success) {
             toast.success(id ? 'Toko berhasil diperbarui' : 'Toko berhasil ditambahkan');
@@ -129,7 +200,30 @@
         }
     }
 
-    // Sembunyikan btn-add untuk STAFF
+    document.getElementById('f-code').addEventListener('input', function () {
+        const val = this.value.trim();
+        clearErrors();
+        if (val && !/^\d+$/.test(val)) {
+            showError('f-code', 'Kode toko hanya boleh berisi angka');
+        }
+    });
+
+    document.getElementById('f-phone').addEventListener('input', function () {
+        const val = this.value.trim();
+        clearErrors();
+        if (val && !/^\d+$/.test(val)) {
+            showError('f-phone', 'Nomor telepon hanya boleh berisi angka');
+        }
+    });
+
+    document.getElementById('f-email').addEventListener('input', function () {
+        const val = this.value.trim();
+        clearErrors();
+        if (val && !/^[^\s@]+@gmail\.com$/.test(val)) {
+            showError('f-email', 'Email harus menggunakan format @gmail.com');
+        }
+    });
+
     const btnAdd = document.getElementById('btn-add');
     if (btnAdd && !canManage) btnAdd.style.display = 'none';
 

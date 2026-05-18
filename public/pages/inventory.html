@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Data Inventaris — WMS</title>
+    <title>Data Inventory — WMS</title>
     <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
@@ -32,15 +32,15 @@
     <div class="main-content">
         <header class="main-header">
             <div>
-                <div class="page-title">Inventaris</div>
-                <div class="breadcrumb">Beranda › Inventaris</div>
+                <div class="page-title">Inventory</div>
+                <div class="breadcrumb">Beranda › Inventory</div>
             </div>
         </header>
 
         <div class="page-body">
             <div class="card">
                 <div class="card-header">
-                    <span class="card-title">Daftar Inventaris</span>
+                    <span class="card-title">Daftar Inventory</span>
                 </div>
 
                 <!-- Toolbar -->
@@ -50,7 +50,6 @@
                         <input type="text" id="search-input" class="form-control" placeholder="Cari nama barang…" />
                     </div>
                     <div class="toolbar-right">
-                        <!-- Adjust hanya untuk ADMIN & MGR, dikontrol via JS -->
                         <button class="btn btn-primary" id="btn-adjust" style="display:none;">⚖ Sesuaikan Stok</button>
                     </div>
                 </div>
@@ -60,20 +59,21 @@
                     <table>
                         <thead>
                             <tr>
-                                <th>No</th>
-                                <th>Nama Barang</th>
-                                <th>Deskripsi</th>
+                                <th style="text-align:center;">No</th>
+                                <th style="text-align:center;">Nama Barang</th>
+                                <th style="text-align:center;">Deskripsi</th>
                                 <th class="text-right">Stok Tersedia</th>
                                 <th class="text-right">Stok Dipesan</th>
                                 <th class="text-right">Stok Minimum</th>
                                 <th class="text-right">Stok Maksimum</th>
-                                <th>Status</th>
-                                <th>Terakhir Diperbarui</th>
-                                <th>Aksi</th>
+                                <th style="text-align:center;">Status</th>
+                                <th style="text-align:center;">Status Stok</th>
+                                <th style="text-align:center;">Terakhir Diperbarui</th>
+                                <th style="text-align:center;">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="inventory-tbody">
-                            <tr><td colspan="10" class="loading-text">Memuat…</td></tr>
+                            <tr><td colspan="11" class="loading-text">Memuat…</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -106,6 +106,11 @@
                     <input type="number" id="adj-on_hand_qty" class="form-control" step="0.01" min="0" placeholder="0.00" />
                 </div>
             </div>
+            <!-- Info peringatan pesanan aktif — ditampilkan via JS jika on_ordered_qty > 0 -->
+            <div id="adj-order-info"
+                style="display:none;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;
+                       padding:0.65rem 0.9rem;font-size:0.82rem;color:#92400e;line-height:1.5;margin-top:0.5rem;">
+            </div>
         </div>
         <div class="modal-footer">
             <button class="btn btn-ghost" id="btn-cancel">Batal</button>
@@ -113,7 +118,7 @@
         </div>
     </div>
 </div>
-<footer class="app-footer" id="app-footer"></footer>
+<footer class="app-footer" id="app-footer" style="color: var(--color-text-primary);">Created By Angga Adhinugraha</footer>
 
 <script src="/js/utils/api.js"></script>
 <script src="/js/utils/format.js"></script>

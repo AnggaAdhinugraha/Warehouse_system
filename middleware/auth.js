@@ -1,6 +1,6 @@
-const jwt = require('jsonwebtoken');
-const config = require('../config/config');
-const db = require('../database/db');
+// middleware/auth.js
+const jwt      = require('jsonwebtoken');
+const db       = require('../database/db');
 const response = require('../helpers/response');
 
 const authenticate = async (req, res, next) => {
@@ -19,7 +19,7 @@ const authenticate = async (req, res, next) => {
             return response.unauthorized(res, 'Akses token diperlukan!');
         }
 
-        const decoded = jwt.verify(token, config.jwt.secret);
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
         const rows = await db.query(
             `SELECT u.user_id, u.user_name, u.full_name, u.role_id,
@@ -44,13 +44,11 @@ const authenticate = async (req, res, next) => {
             return response.forbidden(res, 'User tidak aktif');
         }
 
-        // Fix: was (user.is_login = 0) — assignment bug
         if (user.is_login === 0) {
             if (req.accepts('html')) return res.redirect('/login.html?error=session_expired');
             return response.unauthorized(res, 'Sesi telah berakhir, silahkan login lagi!');
         }
 
-        // Fix: parseInt agar semua controller dapat integer
         req.user = {
             user_id:              parseInt(user.user_id),
             user_name:            user.user_name,
@@ -64,15 +62,26 @@ const authenticate = async (req, res, next) => {
         next();
 
     } catch (err) {
+        res.clearCookie('token');
         if (req.accepts('html')) return res.redirect('/login.html?error=unauthorized');
+
+        // ── PERUBAHAN: reset is_login saat token expired ──
         if (err.name === 'TokenExpiredError') {
+            try {
+                const decoded = jwt.decode(token);
+                if (decoded?.user_id) {
+                    await db.query('UPDATE users SET is_login = 0 WHERE user_id = ?', [decoded.user_id]);
+                }
+            } catch (_) {}
             return response.unauthorized(res, 'Token telah berakhir, silahkan login lagi!');
         }
+        // ─────────────────────────────────────────────────
+
         return response.unauthorized(res, 'Token tidak valid');
     }
 };
 
-const isGuest = (req, res, next) => {
+const isGuest = async (req, res, next) => {
     try {
         let token = req.cookies && req.cookies.token;
 
@@ -84,29 +93,28 @@ const isGuest = (req, res, next) => {
         }
 
         if (token) {
-            jwt.verify(token, config.jwt.secret);
-            return res.redirect('/dashboard');
+            try {
+                const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+                if (decoded?.user_id) {
+                    await db.query(
+                        'UPDATE users SET is_login = 0 WHERE user_id = ?',
+                        [decoded.user_id]
+                    );
+                }
+            } catch (e) {
+                // Token expired/invalid — tidak perlu reset DB, lanjut hapus cookie
+            }
+
+            res.clearCookie('token');
         }
 
         next();
+
     } catch (err) {
+        res.clearCookie('token');
         next();
     }
 };
 
-const checkMustChangePassword = (req, res, next) => {
-    try {
-        if (req.user && req.user.must_change_password === true) {
-            if (req.originalUrl.startsWith('/api/auth/change-password')) return next();
-            if (req.originalUrl.startsWith('/api/auth/logout')) return next();
-
-            if (req.accepts('html')) return res.redirect('/change-password.html');
-            return response.forbidden(res, 'Anda harus mengubah kata sandi Anda sebelum melanjutkan');
-        }
-        next();
-    } catch (err) {
-        next(err);
-    }
-};
-
-module.exports = { authenticate, isGuest, checkMustChangePassword };
+module.exports = { authenticate, isGuest };

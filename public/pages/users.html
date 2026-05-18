@@ -1,118 +1,226 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Data Pengguna — WMS</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manajemen Data Pengguna — WMS</title>
     <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
 <div class="app-layout">
     <aside class="sidebar">
-        <div class="sidebar-brand"><div class="brand-icon">📦</div><div><h2>WMS</h2><small>Sistem Gudang</small></div></div>
-        <nav class="sidebar-nav"><div class="nav-label">Menu Utama</div><ul id="sidebar-menu"></ul></nav>
+        <div class="sidebar-brand">
+            <div class="brand-icon">📦</div>
+            <div><h2>WMS</h2><small>Sistem Gudang</small></div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-label">Menu Utama</div>
+            <ul id="sidebar-menu"></ul>
+        </nav>
         <div class="sidebar-footer">
             <div class="user-chip">
                 <div class="user-avatar" id="user-avatar">–</div>
-                <div class="user-info"><strong id="user-full-name">–</strong><span id="user-role">–</span></div>
+                <div class="user-info">
+                    <strong id="user-full-name">–</strong>
+                    <span id="user-role">–</span>
+                </div>
                 <button id="btn-logout" title="Keluar">⏻</button>
             </div>
         </div>
     </aside>
+
     <div class="main-content">
         <header class="main-header">
-            <div><div class="page-title">Pengguna</div><div class="breadcrumb">Beranda › Administrasi › Pengguna</div></div>
+            <div>
+                <div class="page-title">Manajemen Data Pengguna</div>
+                <div class="breadcrumb">Beranda › Manajemen Data Pengguna</div>
+            </div>
         </header>
+
         <div class="page-body">
+            <div id="admin-shortcuts" style="display:none;margin-bottom:1.25rem;">
+                <a href="/roles" style="
+                    display:inline-flex;align-items:center;gap:.5rem;
+                    background:#fff;border:1px solid #e5e7eb;border-radius:8px;
+                    padding:.6rem 1.25rem;color:#374151;text-decoration:none;
+                    font-size:.9rem;font-weight:500;transition:box-shadow .15s;">
+                    🔑 Kelola Role &amp; Hak Akses
+                </a>
+            </div>
+
             <div class="card">
-                <div class="card-header"><span class="card-title">Daftar Pengguna</span></div>
-                <div class="toolbar">
-                    <div class="search-box"><span class="search-icon">🔍</span>
-                        <input type="text" id="search-input" class="form-control" placeholder="Cari pengguna…" />
-                    </div>
-                    <select id="filter-active" class="form-control" style="width:140px;">
-                        <option value="">Semua</option><option value="1">Aktif</option><option value="0">Tidak Aktif</option>
-                    </select>
-                    <div class="toolbar-right"><button class="btn btn-primary" id="btn-add">+ Tambah Pengguna</button></div>
+                <div class="card-header">
+                    <span class="card-title">Daftar Pengguna</span>
                 </div>
+
+                <div class="toolbar">
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="search-input" class="form-control" placeholder="Cari nama atau username…" />
+                    </div>
+                    <div class="toolbar-right">
+                        <select id="filter-active" class="form-control" style="width:auto;">
+                            <option value="">Semua Status</option>
+                            <option value="1">Aktif</option>
+                            <option value="0">Non-aktif</option>
+                        </select>
+                        <select id="filter-role" class="form-control" style="width:auto;">
+                            <option value="">Semua Role</option>
+                        </select>
+                        <button class="btn btn-primary" id="btn-add-user">＋ Tambah User</button>
+                    </div>
+                </div>
+
                 <div class="table-wrapper">
                     <table>
                         <thead>
                             <tr>
-                                <th>No</th>
-                                <th>Username</th>
-                                <th>Nama Lengkap</th>
-                                <th>Peran</th>
-                                <th>Status</th>
-                                <th>Login</th>
-                                <th>Dibuat</th>
-                                <th>Diperbarui</th>
-                                <th>Aksi</th>
+                                <th style="text-align:center;">No</th>
+                                <th style="text-align:center;">Username</th>
+                                <th style="text-align:center;">Nama Lengkap</th>
+                                <th style="text-align:center;">Role</th>
+                                <th style="text-align:center;">Status</th>
+                                <th style="text-align:center;">Login</th>
+                                <th style="text-align:center;">Tanggal Dibuat</th>
+                                <th style="text-align:center;">Diperbarui</th>
+                                <th style="text-align:center;">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody id="data-tbody"><tr><td colspan="9" class="loading-text">Memuat…</td></tr></tbody>
+                        <tbody id="users-tbody">
+                            <tr><td colspan="9" class="loading-text">Memuat…</td></tr>
+                        </tbody>
                     </table>
                 </div>
-                <div id="data-pagination"></div>
+                <div id="users-pagination"></div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- User Modal -->
-<div class="modal-overlay" id="data-modal">
-    <div class="modal">
-        <div class="modal-header"><span class="modal-title" id="modal-title">Pengguna</span><button class="modal-close" id="modal-close">✕</button></div>
+<!-- Modal: Tambah / Edit User -->
+<div class="modal-overlay" id="user-modal">
+    <div class="modal" style="max-width:460px;">
+        <div class="modal-header">
+            <span class="modal-title" id="user-modal-title">Tambah User</span>
+            <button class="modal-close" id="user-modal-close">✕</button>
+        </div>
         <div class="modal-body">
-            <input type="hidden" id="f-id" />
+            <input type="hidden" id="user-id" />
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Username *</label>
-                    <input type="text" id="f-username" class="form-control" />
+                    <input type="text" id="user-username" class="form-control" placeholder="username" maxlength="50" />
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Status</label>
-                    <select id="f-active" class="form-control"><option value="1">Aktif</option><option value="0">Tidak Aktif</option></select>
+                    <label class="form-label">Role *</label>
+                    <select id="user-role_id" class="form-control">
+                        <option value="">— Pilih Role —</option>
+                    </select>
                 </div>
             </div>
             <div class="form-group">
                 <label class="form-label">Nama Lengkap *</label>
-                <input type="text" id="f-fullname" class="form-control" />
+                <input type="text" id="user-fullname" class="form-control" placeholder="Nama lengkap user" maxlength="100" />
             </div>
-            <div class="form-row">
-                <div class="form-group">
-                    <label class="form-label">Peran *</label>
-                    <select id="f-role" class="form-control"><option value="">Pilih peran…</option></select>
-                </div>
-                <div class="form-group" id="pw-group">
-                    <label class="form-label">Kata Sandi *</label>
-                    <input type="password" id="f-password" class="form-control" placeholder="Minimal 6 karakter" />
-                    <p class="form-hint">Pengguna harus mengganti saat login pertama.</p>
-                </div>
+            <div class="form-group" id="password-group">
+                <label class="form-label">Password * <small class="form-note-muted">(minimal 6 karakter)</small></label>
+                <input type="password" id="user-password" class="form-control" placeholder="Password awal" />
+                <small class="form-note">⚠ User akan diminta ganti password saat login pertama kali</small>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Status</label>
+                <select id="user-is_active" class="form-control">
+                    <option value="1">Aktif</option>
+                    <option value="0">Non-aktif</option>
+                </select>
             </div>
         </div>
-        <div class="modal-footer"><button class="btn btn-ghost" id="btn-cancel">Batal</button><button class="btn btn-primary" id="btn-save">Simpan</button></div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" id="user-btn-cancel">Batal</button>
+            <button class="btn btn-primary" id="user-btn-save">Simpan</button>
+        </div>
     </div>
 </div>
 
-<!-- Reset Password Modal -->
+<!-- Modal: Assign Menu ke User -->
+<div class="modal-overlay" id="assign-user-modal">
+    <div class="modal" style="max-width:560px;max-height:90vh;overflow-y:auto;">
+        <div class="modal-header modal-header-sticky">
+            <span class="modal-title">Atur Hak Akses — <span id="assign-user-name"></span></span>
+            <button class="modal-close" id="assign-user-modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+            <p class="modal-desc">
+                Centang menu yang dapat diakses oleh user ini.
+                Jika tidak dicentang sama sekali, hak akses mengikuti default rolenya.
+            </p>
+            <div id="assign-user-menu-list">
+                <div class="loading-text">Memuat daftar menu…</div>
+            </div>
+        </div>
+        <div class="modal-footer modal-footer-sticky">
+            <input type="hidden" id="assign-user-id" />
+            <button class="btn btn-ghost" id="assign-user-btn-cancel">Batal</button>
+            <button class="btn btn-primary" id="assign-user-btn-save">Simpan Hak Akses</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Reset Password -->
 <div class="modal-overlay" id="reset-modal">
     <div class="modal" style="max-width:380px;">
-        <div class="modal-header"><span class="modal-title">Reset Kata Sandi</span><button class="modal-close" id="reset-close">✕</button></div>
+        <div class="modal-header">
+            <span class="modal-title">Reset Password</span>
+            <button class="modal-close" id="reset-modal-close">✕</button>
+        </div>
         <div class="modal-body">
+            <p class="modal-desc">
+                Reset password untuk user <strong id="reset-username"></strong>.
+                User akan diminta mengganti password saat login berikutnya.
+            </p>
             <input type="hidden" id="reset-user-id" />
             <div class="form-group">
-                <label class="form-label">Kata Sandi Baru *</label>
-                <input type="password" id="f-new-password" class="form-control" placeholder="Minimal 6 karakter" />
-                <p class="form-hint">Pengguna wajib mengganti saat login berikutnya.</p>
+                <label class="form-label">Password Baru * <small class="form-note-muted">(minimal 6 karakter)</small></label>
+                <input type="password" id="reset-password" class="form-control" placeholder="Password baru" />
             </div>
         </div>
-        <div class="modal-footer"><button class="btn btn-ghost" id="reset-cancel">Batal</button><button class="btn btn-danger" id="reset-save">Reset</button></div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" id="reset-btn-cancel">Batal</button>
+            <button class="btn btn-primary" id="reset-btn-save">Reset Password</button>
+        </div>
     </div>
 </div>
 
-<footer class="app-footer" id="app-footer"></footer>
-<script src="/js/utils/api.js"></script><script src="/js/utils/format.js"></script>
-<script src="/js/utils/toast.js"></script><script src="/js/auth.js"></script>
-<script src="/js/main.js"></script><script src="/js/modules/users.js"></script>
+<!-- Modal: Konfirmasi Hapus User -->
+<div class="modal-overlay" id="delete-user-modal">
+    <div class="modal" style="max-width:380px;">
+        <div class="modal-header">
+            <span class="modal-title">Konfirmasi Hapus</span>
+            <button class="modal-close" id="delete-user-modal-close">✕</button>
+        </div>
+        <div class="modal-danger-body">
+            <div class="modal-danger-icon">🗑️</div>
+            <div class="modal-danger-title">Hapus User?</div>
+            <p class="modal-danger-desc">
+                Anda akan menghapus user <strong id="delete-user-name"></strong>.
+            </p>
+            <span class="modal-danger-warn">⚠ Tindakan ini tidak dapat dibatalkan</span>
+            <input type="hidden" id="delete-user-id" />
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" id="delete-user-btn-cancel">Batal</button>
+            <button class="btn-confirm-delete" id="delete-user-btn-confirm">Hapus User</button>
+        </div>
+    </div>
+</div>
+
+<footer class="app-footer" id="app-footer" style="color: var(--color-text-primary);">Created By Angga Adhinugraha</footer>
+
+<script src="/js/utils/api.js"></script>
+<script src="/js/utils/format.js"></script>
+<script src="/js/utils/toast.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/main.js"></script>
+<script src="/js/modules/users.js"></script>
 </body>
 </html>

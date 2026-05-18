@@ -44,7 +44,8 @@
                 <div class="toolbar">
                     <div class="search-box">
                         <span class="search-icon">🔍</span>
-                        <input type="text" id="search-input" class="form-control" placeholder="Cari nomor pesanan…" />
+                        <input type="text" id="search-input" class="form-control"
+                            placeholder="Cari nomor pesanan…" />
                     </div>
                     <select id="filter-status" class="form-control" style="width:175px;">
                         <option value="">Semua Status</option>
@@ -57,19 +58,23 @@
                     <table>
                         <thead>
                             <tr>
-                                <th>No</th>
-                                <th>No Pesanan</th>
-                                <th>Nama Supplier</th>
-                                <th>Gudang</th>
-                                <th>Mulai Pengiriman</th>
-                                <th>Selesai Pengiriman</th>
-                                <th>Status</th>
-                                <th>Dibuat Oleh</th>
-                                <th>Aksi</th>
+                                <th style="text-align:center;">No</th>
+                                <th style="text-align:center;">No Pesanan</th>
+                                <th style="text-align:center;">Nama Supplier</th>
+                                <th style="text-align:center;">Gudang</th>
+                                <th style="text-align:center;">Barang</th>
+                                <th style="text-align:center;">Jumlah Dipesan</th>
+                                <th style="text-align:center;">Mulai Pengiriman</th>
+                                <th style="text-align:center;">Selesai Pengiriman</th>
+                                <th style="text-align:center;">Status Pesanan</th>
+                                <th style="text-align:center;">Status Persetujuan</th>
+                                <th style="text-align:center;">Penyetuju</th>
+                                <th style="text-align:center;">Dibuat Oleh</th>
+                                <th style="text-align:center;">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="orders-tbody">
-                            <tr><td colspan="9" class="loading-text">Memuat…</td></tr>
+                            <tr><td colspan="13" class="loading-text">Memuat…</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -79,9 +84,11 @@
     </div>
 </div>
 
-<!-- Order Detail Modal -->
+<!-- ============================================================ -->
+<!-- Modal: Detail Pesanan                                        -->
+<!-- ============================================================ -->
 <div class="modal-overlay" id="detail-modal">
-    <div class="modal" style="max-width:700px;">
+    <div class="modal" style="max-width:720px;">
         <div class="modal-header">
             <span class="modal-title" id="detail-modal-title">Detail Pesanan</span>
             <button class="modal-close" id="detail-close">✕</button>
@@ -93,44 +100,52 @@
     </div>
 </div>
 
-<!-- New Order Modal -->
+<!-- ============================================================ -->
+<!-- Modal: Buat Pesanan Baru                                     -->
+<!-- ============================================================ -->
 <div class="modal-overlay" id="create-modal">
-    <div class="modal" style="max-width:680px;">
+    <div class="modal" style="max-width:700px;">
         <div class="modal-header">
             <span class="modal-title">Pesanan Pembelian Baru</span>
             <button class="modal-close" id="create-close">✕</button>
         </div>
         <div class="modal-body">
-            <form id="create-form">
-                <!--Nomor pesanan di-generate otomatis oleh backend (format: PO-YYYYMMDD-XXXX). -->
+            <form id="create-form" autocomplete="off">
+
                 <div class="form-row" style="margin-bottom:0.75rem;">
                     <div class="form-group" style="flex:1;">
                         <label class="form-label">Nomor Pesanan</label>
-                        <div class="form-control" style="background:transparent;color:#999;font-style:italic;cursor:default;">
+                        <div class="form-control"
+                            style="background:transparent;color:#9ca3af;font-style:italic;cursor:default;">
                             🔖 Di-generate otomatis saat disimpan
                         </div>
                     </div>
                     <div class="form-group" style="flex:1;">
                         <label class="form-label">Penyetuju *</label>
                         <select id="f-approval_id" class="form-control" required>
-                            <option value="">Pilih…</option>
+                            <option value="">— Pilih Penyetuju —</option>
                         </select>
+                        <small class="text-muted" style="font-size:0.75rem;">
+                            Pesanan akan menunggu persetujuan dari penyetuju yang dipilih
+                        </small>
                     </div>
                 </div>
+
                 <div class="form-row">
                     <div class="form-group">
                         <label class="form-label">Supplier *</label>
                         <select id="f-supplier_id" class="form-control" required>
-                            <option value="">Pilih…</option>
+                            <option value="">— Pilih Supplier —</option>
                         </select>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Gudang *</label>
                         <select id="f-warehouse_id" class="form-control" required>
-                            <option value="">Pilih…</option>
+                            <option value="">— Pilih Gudang —</option>
                         </select>
                     </div>
                 </div>
+
                 <div class="form-row">
                     <div class="form-group">
                         <label class="form-label">Mulai Pengiriman *</label>
@@ -141,15 +156,32 @@
                         <input type="date" id="f-delivery_end" class="form-control" required />
                     </div>
                 </div>
+
                 <hr class="divider" />
+
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
-                    <strong style="font-size:0.85rem;">Baris Pesanan</strong>
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-add-line">+ Tambah Baris</button>
+                    <strong style="font-size:0.85rem;">Daftar Barang Dipesan</strong>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-add-line">
+                        + Tambah Barang
+                    </button>
                 </div>
+
+                <!-- Header kolom baris pesanan -->
+                <div style="display:grid;grid-template-columns:2fr 1fr auto;gap:0.5rem;
+                    margin-bottom:0.35rem;padding:0 0.25rem;">
+                    <span style="font-size:0.78rem;font-weight:600;color:#374151;">Nama Barang</span>
+                    <span style="font-size:0.78rem;font-weight:600;color:#374151;">Jumlah Pesan</span>
+                    <span></span>
+                </div>
+
                 <div id="order-lines-container"></div>
-                <div id="order-lines-info" style="text-align: center; color: #999; padding: 1rem; display: none;">
-                    <small>Belum ada baris. Klik "Tambah Baris" untuk menambahkan item.</small>
+
+                <div id="order-lines-info"
+                    style="text-align:center;color:#9ca3af;padding:1.25rem;
+                    border:1px dashed #d1d5db;border-radius:8px;display:none;">
+                    <small>Belum ada barang. Klik "+ Tambah Barang" untuk menambahkan.</small>
                 </div>
+
             </form>
         </div>
         <div class="modal-footer">
@@ -159,7 +191,8 @@
     </div>
 </div>
 
-<footer class="app-footer" id="app-footer"></footer>
+<footer class="app-footer" id="app-footer" style="color: var(--color-text-primary);">Created By Angga Adhinugraha</footer>
+
 <script src="/js/utils/api.js"></script>
 <script src="/js/utils/format.js"></script>
 <script src="/js/utils/toast.js"></script>

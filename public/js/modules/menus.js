@@ -1,5 +1,5 @@
 /**
- * modules/menus.js — Menu management (Admin only)
+ * modules/menus.js — Menu management (khusus Admin)
  * Untuk assign menu/submenu ke role melalui UI.
  * Implementasi detail dapat dikembangkan sesuai kebutuhan.
  */

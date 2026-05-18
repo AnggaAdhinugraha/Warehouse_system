@@ -33,7 +33,7 @@
         <header class="main-header">
             <div>
                 <div class="page-title">Barang</div>
-                <div class="breadcrumb">Beranda › Master Data › Barang</div>
+                <div class="breadcrumb">Beranda › Data Barang</div>
             </div>
         </header>
 
@@ -62,19 +62,20 @@
                     <table>
                         <thead>
                             <tr>
-                                <th>No</th>
-                                <th>Nama Barang</th>
-                                <th>Deskripsi</th>
-                                <th>Nama Supplier</th>
-                                <th class="text-right">Harga Modal</th>
-                                <th class="text-right">Harga Jual</th>
-                                <th class="text-right">Min Stok</th>
-                                <th class="text-right">Max Stok</th>
-                                <th class="text-right">Stok Tersedia</th>
-                                <th>Status</th>
-                                <th>Dibuat</th>
-                                <th>Diperbarui</th>
-                                <th>Aksi</th>
+                                <th style="text-align:center;">No</th>
+                                <th style="text-align:center;">Nama Barang</th>
+                                <th style="text-align:center;">Deskripsi</th>
+                                <th style="text-align:center;">Nama Supplier</th>
+                                <th style="text-align:center;">Harga Modal</th>
+                                <th style="text-align:center;">Harga Jual</th>
+                                <th style="text-align:center;">Min Stok</th>
+                                <th style="text-align:center;">Max Stok</th>
+                                <th style="text-align:center;">Stok Tersedia</th>
+                                <th style="text-align:center;">Status Stok</th>
+                                <th style="text-align:center;">Status</th>
+                                <th style="text-align:center;">Dibuat</th>
+                                <th style="text-align:center;">Diperbarui</th>
+                                <th style="text-align:center;">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="items-tbody">
@@ -124,11 +125,11 @@
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Min Stok</label>
-                    <input type="number" id="f-min_stock" class="form-control" step="1" min="0" placeholder="0" />
+                    <input type="number" id="f-min_stock" class="form-control" step="1" min="0" max="5000" placeholder="0" />
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Max Stok *</label>
-                    <input type="number" id="f-max_stock" class="form-control" step="1" min="0" placeholder="0" />
+                    <label class="form-label">Max Stok * <small class="text-muted">(maks 5.000)</small></label>
+                    <input type="number" id="f-max_stock" class="form-control" step="1" min="0" max="5000" placeholder="0" />
                 </div>
                 <div class="form-group">
                     <label class="form-label">Qty Standar Order *</label>
@@ -147,8 +148,8 @@
             </div>
             <!-- Stok awal hanya saat tambah baru -->
             <div class="form-group" id="initial-stock-row">
-                <label class="form-label">Stok Awal</label>
-                <input type="number" id="f-initial_stock" class="form-control" step="1" min="0" placeholder="0" value="0" />
+                <label class="form-label">Stok Awal <small class="text-muted">(maks 5.000)</small></label>
+                <input type="number" id="f-initial_stock" class="form-control" step="1" min="0" max="5000" placeholder="0" value="0" />
                 <small class="text-muted">Stok awal akan otomatis tercatat di halaman Inventori</small>
             </div>
         </div>
@@ -158,6 +159,8 @@
         </div>
     </div>
 </div>
+
+<footer class="app-footer" id="app-footer" style="color: var(--color-text-primary);">Created By Angga Adhinugraha</footer>
 
 <script src="/js/utils/api.js"></script>
 <script src="/js/utils/format.js"></script>

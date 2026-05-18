@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manajemen Role — WMS</title>
+    <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">📦</div>
+            <div><h2>WMS</h2><small>Sistem Gudang</small></div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-label">Menu Utama</div>
+            <ul id="sidebar-menu"></ul>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-chip">
+                <div class="user-avatar" id="user-avatar">–</div>
+                <div class="user-info">
+                    <strong id="user-full-name">–</strong>
+                    <span id="user-role">–</span>
+                </div>
+                <button id="btn-logout" title="Keluar">⏻</button>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main-content">
+        <header class="main-header">
+            <div>
+                <div class="page-title">Manajemen Role</div>
+                <div class="breadcrumb">Beranda › Admin › Manajemen Role</div>
+            </div>
+        </header>
+
+        <div class="page-body">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Daftar Role</span>
+                </div>
+
+                <!-- Toolbar -->
+                <div class="toolbar">
+                    <div></div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-primary" id="btn-add-role">＋ Tambah Role</button>
+                    </div>
+                </div>
+
+                <!-- Tabel Role -->
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="text-align:center;">No</th>
+                                <th style="text-align:center;">Kode Role</th>
+                                <th style="text-align:center;">Nama Role</th>
+                                <th style="text-align:center;">Total User</th>
+                                <th style="text-align:center;">Status</th>
+                                <th style="text-align:center;">Dibuat</th>
+                                <th style="text-align:center;">Diperbarui</th>
+                                <th style="text-align:center;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="roles-tbody">
+                            <tr><td colspan="8" class="loading-text">Memuat…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Tambah / Edit Role -->
+<div class="modal-overlay" id="role-modal">
+    <div class="modal" style="max-width:420px;">
+        <div class="modal-header">
+            <span class="modal-title" id="role-modal-title">Tambah Role</span>
+            <button class="modal-close" id="role-modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="role-id" />
+            <div class="form-group">
+                <label class="form-label">Kode Role *</label>
+                <input type="text" id="role-code" class="form-control" placeholder="Contoh: STAFF, MGR, ADMIN"
+                    style="text-transform:uppercase;" maxlength="20" />
+                <small class="form-note-muted">Kode unik, huruf kapital, tanpa spasi</small>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Nama Role *</label>
+                <input type="text" id="role-name" class="form-control" placeholder="Contoh: Staff Gudang" maxlength="50" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Status</label>
+                <select id="role-is_active" class="form-control">
+                    <option value="1">Aktif</option>
+                    <option value="0">Tidak Aktif</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" id="role-btn-cancel">Batal</button>
+            <button class="btn btn-primary" id="role-btn-save">Simpan</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Assign Menu ke Role -->
+<div class="modal-overlay" id="assign-modal">
+    <div class="modal" style="max-width:560px;max-height:90vh;overflow-y:auto;">
+        <div class="modal-header modal-header-sticky">
+            <span class="modal-title">Atur Hak Akses Menu — <span id="assign-role-name"></span></span>
+            <button class="modal-close" id="assign-modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+            <p class="modal-desc">
+                Centang menu dan submenu yang dapat diakses oleh role ini.
+            </p>
+            <div id="assign-menu-list">
+                <div class="loading-text">Memuat daftar menu…</div>
+            </div>
+        </div>
+        <div class="modal-footer modal-footer-sticky">
+            <input type="hidden" id="assign-role-id" />
+            <button class="btn btn-ghost" id="assign-btn-cancel">Batal</button>
+            <button class="btn btn-primary" id="assign-btn-save">Simpan Hak Akses</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Konfirmasi Hapus Role -->
+<div class="modal-overlay" id="delete-role-modal">
+    <div class="modal" style="max-width:380px;">
+        <div class="modal-header">
+            <span class="modal-title">Konfirmasi Hapus</span>
+            <button class="modal-close" id="delete-role-modal-close">✕</button>
+        </div>
+        <div class="modal-danger-body">
+            <div class="modal-danger-icon">🗑️</div>
+            <div class="modal-danger-title">Hapus Role?</div>
+            <p class="modal-danger-desc">
+                Anda akan menghapus role <strong id="delete-role-name"></strong>.
+            </p>
+            <span class="modal-danger-warn">⚠ Tindakan ini tidak dapat dibatalkan</span>
+            <input type="hidden" id="delete-role-id" />
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" id="delete-role-btn-cancel">Batal</button>
+            <button class="btn-confirm-delete" id="delete-role-btn-confirm">Hapus Role</button>
+        </div>
+    </div>
+</div>
+
+<footer class="app-footer" id="app-footer" style="color: var(--color-text-primary);">Created By Angga Adhinugraha</footer>
+<script src="/js/utils/api.js"></script>
+<script src="/js/utils/format.js"></script>
+<script src="/js/utils/toast.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/main.js"></script>
+<script src="/js/modules/roles.js"></script>
+</body>
+</html>

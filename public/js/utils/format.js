@@ -35,13 +35,25 @@ const fmt = {
         return map[status] || `<span class="badge badge-secondary">${status || '-'}</span>`;
     },
 
-    // Badge status stok inventori
+    stockStatus: (onHandQty, minStock, maxStock) => {
+        const qty = parseFloat(onHandQty) || 0;
+        const min = parseFloat(minStock)  || 0;
+        const max = parseFloat(maxStock)  || 0;
+
+        if (qty <= 0)   return 'OUT_OF_STOCK';
+        if (qty < min)  return 'BELOW_MIN';
+        if (qty > max)  return 'OVERSTOCK';
+        if (Math.abs(qty - max) < 0.0001) return 'AT_MAX';
+        return 'NORMAL';
+    },
+
     stockStatusBadge: (status) => {
         const map = {
-            'BELOW_MIN':    '<span class="badge badge-warning">⚠ Stok Rendah</span>',
-            'OUT_OF_STOCK': '<span class="badge badge-danger">✗ Habis</span>',
-            'OVERSTOCK':    '<span class="badge badge-info">↑ Melebihi Maks</span>',
-            'NORMAL':       '<span class="badge badge-success">✓ Normal</span>',
+            'BELOW_MIN':    '<span class="badge badge-warning">⚠ Stok Minimum</span>',
+            'OUT_OF_STOCK': '<span class="badge badge-danger">✕ Stok Habis</span>',
+            'AT_MAX':       '<span class="badge badge-info">= Batas Maks</span>',
+            'OVERSTOCK':    '<span class="badge badge-danger">↑ Melebihi Maks</span>',
+            'NORMAL':       '<span class="badge badge-success">✓ Tersedia</span>',
         };
         return map[status] || '<span class="badge badge-secondary">-</span>';
     },
@@ -54,7 +66,20 @@ const fmt = {
             'Receiving Started':  '<span class="badge badge-info">Diterima Mulai</span>',
             'Receiving Verified': '<span class="badge badge-success">Terverifikasi</span>',
             'Cancelled':          '<span class="badge badge-danger">Dibatalkan</span>',
+            'Rejected':           '<span class="badge badge-danger">Ditolak</span>',
         };
         return map[statusName] || `<span class="badge badge-secondary">${statusName || '-'}</span>`;
+    },
+
+    stockOutStatusBadge(status) {
+        const map = {
+            'PENDING'   : '<span class="badge badge-warning">Menunggu Persetujuan</span>',
+            'APPROVED'  : '<span class="badge badge-success">Disetujui</span>',
+            'IN_TRANSIT': '<span class="badge badge-info">Dalam Perjalanan</span>',
+            'DELIVERED' : '<span class="badge badge-success">Sudah Diterima</span>',
+            'CANCELLED' : '<span class="badge badge-danger">Dibatalkan</span>',
+            'REJECTED'  : '<span class="badge badge-danger">Ditolak</span>',
+        };
+        return map[status] ?? `<span class="badge badge-secondary">${status || '-'}</span>`;
     },
 };

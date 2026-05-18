@@ -8,8 +8,7 @@ const response = require('../helpers/response');
 // /approvers → dipakai di form orders, STAFF boleh akses (untuk pilih approver)
 router.get('/approvers', controller.getApprovers);
 
-// ✅ Semua route /users lainnya hanya untuk ADMIN & MGR
-//    STAFF akan ditolak oleh authorize karena /users ada di STAFF_READ_BLOCKED
+// Semua route /users lainnya hanya untuk ADMIN & MGR
 router.get('/roles', authorize('/users', true), async (req, res, next) => {
     try {
         const rows = await db.query(
@@ -21,6 +20,10 @@ router.get('/roles', authorize('/users', true), async (req, res, next) => {
         return response.success(res, rows);
     } catch (err) { next(err); }
 });
+
+// Hak akses menu per user — GET & PUT
+router.get('/:id/menus', authorize('/users', true), controller.getUserMenus);
+router.put('/:id/menus', authorize('/users', true), controller.assignUserMenus);
 
 router.get('/',    authorize('/users', true), controller.getAll);
 router.get('/:id', authorize('/users', true), controller.getById);

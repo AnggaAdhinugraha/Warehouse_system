@@ -1,4 +1,8 @@
 const response = require('../../helpers/response');
+
+// Tambahkan batas maksimum qty yang wajar untuk stok gudang
+const MAX_QTY = 1_000_000;
+
 const validateAdjust = (req, res, next) => {
     let { item_id, on_hand_qty } = req.body;
 
@@ -21,11 +25,20 @@ const validateAdjust = (req, res, next) => {
     const qty = parseFloat(on_hand_qty);
 
     if (isNaN(qty)) {
-        return response.badRequest(res, 'on_hand_qty harus nomor');
+        return response.badRequest(res, 'on_hand_qty harus berupa angka');
     }
 
-    // NILAI YANG DIURAIKAN
-    req.body.item_id = id;
+    // Blokir nilai negatif — stok tidak boleh minus
+    if (qty < 0) {
+        return response.badRequest(res, 'on_hand_qty tidak boleh bernilai negatif');
+    }
+
+    // Blokir nilai ekstrem yang tidak wajar
+    if (qty > MAX_QTY) {
+        return response.badRequest(res, `on_hand_qty tidak boleh melebihi ${MAX_QTY.toLocaleString()}`);
+    }
+
+    req.body.item_id     = id;
     req.body.on_hand_qty = qty;
 
     next();

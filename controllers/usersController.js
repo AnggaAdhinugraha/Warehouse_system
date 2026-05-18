@@ -1,6 +1,6 @@
+// controllers/usersController.js
 const bcrypt   = require('bcrypt');
 const db       = require('../database/db');
-const config   = require('../config/config');
 const response = require('../helpers/response');
 const { getPagination, buildWhereClause } = require('../helpers/pagination');
 
@@ -24,6 +24,7 @@ const getAll = async (req, res, next) => {
             `SELECT u.user_id, u.user_name, u.full_name, u.is_active,
                     u.must_change_password, u.is_login,
                     u.role_id, r.role_code, r.role_name,
+                    r.is_active AS role_is_active,
                     u.created_at, u.updated_at
              FROM users u
              JOIN roles r ON u.role_id = r.role_id
@@ -42,7 +43,8 @@ const getById = async (req, res, next) => {
         const rows = await db.query(
             `SELECT u.user_id, u.user_name, u.full_name, u.is_active,
                     u.must_change_password, u.is_login,
-                    u.role_id, r.role_code, r.role_name
+                    u.role_id, r.role_code, r.role_name,
+                    r.is_active AS role_is_active
              FROM users u
              JOIN roles r ON u.role_id = r.role_id
              WHERE u.user_id = ?`,
@@ -80,7 +82,7 @@ const create = async (req, res, next) => {
             return response.badRequest(res, 'Invalid role_id');
         }
 
-        const hashed = await bcrypt.hash(password, config.bcryptSaltRounds || 10);
+        const hashed = await bcrypt.hash(password, 10);
 
         const result = await db.query(
             `INSERT INTO users
@@ -102,7 +104,6 @@ const update = async (req, res, next) => {
         );
         if (rows.length === 0) return response.notFound(res, 'User tidak ditemukan');
 
-        // Cek apakah username baru sudah dipakai user lain
         if (user_name) {
             const existUser = await db.query(
                 'SELECT user_id FROM users WHERE user_name = ? AND user_id != ?',
@@ -147,7 +148,7 @@ const resetPassword = async (req, res, next) => {
         );
         if (rows.length === 0) return response.notFound(res, 'User not found');
 
-        const hashed = await bcrypt.hash(new_password, config.bcryptSaltRounds || 10);
+        const hashed = await bcrypt.hash(new_password, 10);
 
         await db.query(
             `UPDATE users
@@ -165,24 +166,44 @@ const remove = async (req, res, next) => {
         const { id } = req.params;
 
         if (!id) {
-            return response.badRequest(res, 'ID sudah ada');
+            return response.badRequest(res, 'ID diperlukan');
         }
 
-        // Check if user exists
         const rows = await db.query(
-            'SELECT user_id FROM users WHERE user_id = ?',
-            [id]
+            'SELECT user_id, full_name FROM users WHERE user_id = ?', [id]
         );
 
         if (rows.length === 0) {
             return response.notFound(res, 'User tidak ditemukan');
         }
 
-        // Delete user
-        await db.query(
-            'DELETE FROM users WHERE user_id = ?',
-            [id]
+        // Cek apakah user masih digunakan sebagai created_id / approval_id di orders
+        const usedInOrders = await db.query(
+            `SELECT COUNT(*) as total FROM orders
+             WHERE created_id = ? OR approval_id = ? OR verified_id = ?`,
+            [id, id, id]
         );
+        if (parseInt(usedInOrders[0].total) > 0) {
+            return response.conflict(res,
+                `User "${rows[0].full_name}" masih terhubung dengan ${usedInOrders[0].total} pesanan, tidak dapat dihapus`
+            );
+        }
+
+        // Cek apakah user masih digunakan di stock_out
+        const usedInStockOut = await db.query(
+            `SELECT COUNT(*) as total FROM stock_out
+             WHERE created_id = ? OR approval_id = ? OR approved_id = ?`,
+            [id, id, id]
+        );
+        if (parseInt(usedInStockOut[0].total) > 0) {
+            return response.conflict(res,
+                `User "${rows[0].full_name}" masih terhubung dengan ${usedInStockOut[0].total} transaksi pengeluaran barang, tidak dapat dihapus`
+            );
+        }
+
+        await db.query('DELETE FROM user_menus WHERE user_id = ?', [id]);
+        await db.query('DELETE FROM user_submenus WHERE user_id = ?', [id]);
+        await db.query('DELETE FROM users WHERE user_id = ?', [id]);
 
         return response.success(res, {}, 'Berhasil menghapus user');
     } catch (err) { next(err); }
@@ -202,4 +223,100 @@ const getApprovers = async (req, res, next) => {
     } catch (err) { next(err); }
 };
 
-module.exports = { getAll, getById, create, update, resetPassword, remove, getApprovers };
+const getUserMenus = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        const user = await db.query(
+            'SELECT user_id FROM users WHERE user_id = ?', [id]
+        );
+        if (user.length === 0) return response.notFound(res, 'User tidak ditemukan');
+
+        const menuIds = await db.query(
+            'SELECT menu_id FROM user_menus WHERE user_id = ?', [id]
+        );
+        const submenuIds = await db.query(
+            'SELECT submenu_id FROM user_submenus WHERE user_id = ?', [id]
+        );
+
+        return response.success(res, {
+            menu_ids:    menuIds.map(r => r.menu_id),
+            submenu_ids: submenuIds.map(r => r.submenu_id)
+        });
+    } catch (err) { next(err); }
+};
+
+const assignUserMenus = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { menu_ids, submenu_ids } = req.body;
+
+        // FIX: Validasi + ambil data user cukup SEKALI di awal sebelum transaksi
+        // Tidak perlu query ulang di dalam transaksi
+        const userRows = await db.query(
+            `SELECT u.user_id, u.full_name, r.role_code
+             FROM users u
+             JOIN roles r ON u.role_id = r.role_id
+             WHERE u.user_id = ?`,
+            [id]
+        );
+        if (userRows.length === 0) return response.notFound(res, 'User tidak ditemukan');
+
+        if (userRows[0].role_code === 'ADMIN') {
+            return response.forbidden(res, 'Hak akses ADMIN tidak dapat diubah');
+        }
+
+        const fullName = userRows[0].full_name;
+
+        const conn = await db.getConnection();
+        try {
+            await conn.beginTransaction();
+
+            await conn.execute('DELETE FROM user_menus WHERE user_id = ?', [id]);
+            await conn.execute('DELETE FROM user_submenus WHERE user_id = ?', [id]);
+
+            if (menu_ids && menu_ids.length > 0) {
+                for (const menuId of menu_ids) {
+                    await conn.execute(
+                        'INSERT INTO user_menus (user_id, menu_id) VALUES (?, ?)',
+                        [parseInt(id), parseInt(menuId)]
+                    );
+                }
+            }
+
+            if (submenu_ids && submenu_ids.length > 0) {
+                for (const subId of submenu_ids) {
+                    await conn.execute(
+                        'INSERT INTO user_submenus (user_id, submenu_id) VALUES (?, ?)',
+                        [parseInt(id), parseInt(subId)]
+                    );
+                }
+            }
+
+            await conn.commit();
+
+            return response.success(
+                res,
+                null,
+                `Hak akses menu untuk "${fullName}" berhasil disimpan`
+            );
+        } catch (err) {
+            await conn.rollback();
+            next(err);
+        } finally {
+            conn.release();
+        }
+    } catch (err) { next(err); }
+};
+
+module.exports = {
+    getAll,
+    getById,
+    create,
+    update,
+    resetPassword,
+    remove,
+    getApprovers,
+    getUserMenus,
+    assignUserMenus
+};

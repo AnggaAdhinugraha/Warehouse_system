@@ -1,9 +1,13 @@
+// database/db.js
 const mysql = require('mysql2');
-const config = require('../config/config');
+require('dotenv').config();
 
-// Create pool
 const pool = mysql.createPool({
-    ...config.db,
+    host: process.env.DB_HOST || 'localhost',
+    port: process.env.DB_PORT || 3306,
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '',
+    database: process.env.DB_NAME,
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
@@ -22,11 +26,11 @@ pool.getConnection((err, connection) => {
     connection.release();
 });
 
-// Helper query (CONSISTENT RETURN: rows only)
+// Helper query — selalu return array rows
 const query = async (sql, params = []) => {
     try {
         const [rows] = await promisePool.execute(sql, params);
-        return rows; // SELALU return array rows
+        return rows;
     } catch (error) {
         console.error('❌ Query error:', {
             message: error.message,
@@ -37,15 +41,13 @@ const query = async (sql, params = []) => {
     }
 };
 
-// Helper untuk transaksi
+/**
+ * Helper untuk transaksi manual.
+ * Caller WAJIB memanggil conn.release() setelah selesai,
+ * baik di blok try maupun finally, agar koneksi dikembalikan ke pool.
+ */
 const getConnection = async () => {
     const conn = await promisePool.getConnection();
-
-    // Tambahan safety (optional tapi bagus)
-    conn.on('error', (err) => {
-        console.error('❌ koneksi error:', err.message);
-    });
-
     return conn;
 };
 

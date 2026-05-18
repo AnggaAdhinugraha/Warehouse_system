@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kirim Barang — WMS</title>
+    <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">📦</div>
+            <div><h2>WMS</h2><small>Sistem Gudang</small></div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-label">Menu Utama</div>
+            <ul id="sidebar-menu"></ul>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-chip">
+                <div class="user-avatar" id="user-avatar">–</div>
+                <div class="user-info">
+                    <strong id="user-full-name">–</strong>
+                    <span id="user-role">–</span>
+                </div>
+                <button id="btn-logout" title="Keluar">⏻</button>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main-content">
+        <header class="main-header">
+            <div>
+                <div class="page-title">Kirim Barang</div>
+                <div class="breadcrumb">Beranda › Kirim Barang</div>
+            </div>
+        </header>
+
+        <div class="page-body">
+
+            <!-- Kartu Statistik Ringkasan -->
+            <div class="stats-grid" id="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📦</div>
+                    <div class="stat-body">
+                        <div class="stat-label">Total Transaksi</div>
+                        <div class="stat-value" id="stat-total">—</div>
+                    </div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-icon">⏳</div>
+                    <div class="stat-body">
+                        <div class="stat-label">Menunggu Persetujuan</div>
+                        <div class="stat-value" id="stat-pending">—</div>
+                    </div>
+                </div>
+                <div class="stat-card info">
+                    <div class="stat-icon">🚚</div>
+                    <div class="stat-body">
+                        <div class="stat-label">Dalam Perjalanan</div>
+                        <div class="stat-value" id="stat-approved">—</div>
+                    </div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-icon">📤</div>
+                    <div class="stat-body">
+                        <div class="stat-label">Total Qty Keluar</div>
+                        <div class="stat-value" id="stat-qty">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Daftar Pengiriman Barang</span>
+                </div>
+
+                <!-- Toolbar -->
+                <div class="toolbar">
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="search-input" class="form-control" placeholder="Cari nomor, barang, toko…" />
+                    </div>
+                    <div class="toolbar-right">
+                        <select id="filter-status" class="form-control" style="width:auto;">
+                            <option value="">Semua Status</option>
+                            <option value="PENDING">Menunggu</option>
+                            <option value="IN_TRANSIT">Dalam Perjalanan</option>
+                            <option value="DELIVERED">Terkirim</option>
+                            <option value="REJECTED">Ditolak</option>
+                            <option value="CANCELLED">Dibatalkan</option>
+                        </select>
+                        <button class="btn btn-primary" id="btn-add">＋ Buat Pengiriman</button>
+                    </div>
+                </div>
+
+                <!-- Tabel Data -->
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="text-align:center;">No</th>
+                                <th style="text-align:center;">Nomor</th>
+                                <th style="text-align:center;">Barang</th>
+                                <th style="text-align:center;">Toko Tujuan</th>
+                                <th class="text-right">Jumlah Qty Keluar</th>
+                                <th style="text-align:center;">Status</th>
+                                <th style="text-align:center;">Penyetuju</th>
+                                <th style="text-align:center;">Dibuat Oleh</th>
+                                <th style="text-align:center;">Tanggal</th>
+                                <th style="text-align:center;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stockout-tbody">
+                            <tr><td colspan="10" class="loading-text">Memuat…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="stockout-pagination"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================================ -->
+<!-- Modal: Buat Pengeluaran Baru -->
+<!-- ================================================ -->
+<div class="modal-overlay" id="create-modal">
+    <div class="modal" style="max-width:480px;">
+        <div class="modal-header">
+            <span class="modal-title">Buat Pengiriman Barang</span>
+            <button class="modal-close" id="create-modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label">Penyetuju *</label>
+                <select id="so-approval_id" class="form-control">
+                    <option value="">— Pilih Penyetuju —</option>
+                </select>
+                <small style="color:#888;font-size:0.78rem;">
+                    Anda tidak dapat memilih diri sendiri sebagai penyetuju.
+                </small>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Barang *</label>
+                <select id="so-item_id" class="form-control">
+                    <option value="">— Pilih Barang —</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Stok Tersedia</label>
+                <input type="text" id="so-current_qty" class="form-control" disabled placeholder="Pilih barang dulu" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Toko Tujuan *</label>
+                <select id="so-store_id" class="form-control">
+                    <option value="">— Pilih Toko —</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Jumlah Dikeluarkan * <small class="text-muted">(maks 5.000)</small></label>
+                <input type="number" id="so-qty_out" class="form-control" step="1" min="1" max="5000" placeholder="0" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Catatan</label>
+                <textarea id="so-notes" class="form-control" rows="2" placeholder="Catatan tambahan (opsional)"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" id="create-btn-cancel">Batal</button>
+            <button class="btn btn-primary" id="create-btn-save">Buat Pengiriman</button>
+        </div>
+    </div>
+</div>
+
+<!-- ================================================ -->
+<!-- Modal: Detail Transaksi -->
+<!-- ================================================ -->
+<div class="modal-overlay" id="detail-modal">
+    <div class="modal" style="max-width:520px;">
+        <div class="modal-header">
+            <span class="modal-title">Detail Pengiriman</span>
+            <button class="modal-close" id="detail-modal-close">✕</button>
+        </div>
+        <div class="modal-body" id="detail-modal-body">
+            <!-- Diisi secara dinamis oleh JS -->
+        </div>
+        <div class="modal-footer" id="detail-modal-footer">
+            <button class="btn btn-ghost" id="detail-btn-close">Tutup</button>
+            <!-- Tombol aksi dirender dinamis -->
+        </div>
+    </div>
+</div>
+
+<!-- ================================================ -->
+<!-- Modal: Tolak Transaksi (oleh penyetuju) -->
+<!-- ================================================ -->
+<div class="modal-overlay" id="reject-modal">
+    <div class="modal" style="max-width:420px;">
+        <div class="modal-header">
+            <span class="modal-title">Tolak Pengiriman</span>
+            <button class="modal-close" id="reject-modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+            <p>
+                Masukkan alasan penolakan untuk transaksi <strong id="reject-out-number"></strong>:
+            </p>
+            <input type="hidden" id="reject-id" />
+            <div class="form-group">
+                <label class="form-label">Alasan Penolakan *</label>
+                <textarea id="reject-reason" class="form-control" rows="3" placeholder="Masukkan alasan penolakan…"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" id="reject-btn-close">Kembali</button>
+            <button class="btn btn-danger" id="reject-btn-confirm">Tolak Transaksi</button>
+        </div>
+    </div>
+</div>
+
+<!-- ================================================ -->
+<!-- Modal: Batalkan Transaksi (oleh pembuat) -->
+<!-- ================================================ -->
+<div class="modal-overlay" id="cancel-modal">
+    <div class="modal" style="max-width:420px;">
+        <div class="modal-header">
+            <span class="modal-title">Batalkan Pengiriman</span>
+            <button class="modal-close" id="cancel-modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+            <p class="so-cancel-desc">
+                Masukkan alasan pembatalan untuk transaksi <strong id="cancel-out-number"></strong>:
+            </p>
+            <input type="hidden" id="cancel-id" />
+            <div class="form-group">
+                <label class="form-label">Alasan Pembatalan *</label>
+                <textarea id="cancel-reason" class="form-control" rows="3" placeholder="Masukkan alasan pembatalan…"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" id="cancel-btn-close">Kembali</button>
+            <button class="btn btn-danger" id="cancel-btn-confirm">Batalkan Transaksi</button>
+        </div>
+    </div>
+</div>
+
+<footer class="app-footer" id="app-footer" style="color: var(--color-text-primary);">Created By Angga Adhinugraha</footer>
+
+<script src="/js/utils/api.js"></script>
+<script src="/js/utils/format.js"></script>
+<script src="/js/utils/toast.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/main.js"></script>
+<script src="/js/modules/stock-out.js"></script>
+</body>
+</html>

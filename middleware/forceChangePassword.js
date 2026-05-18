@@ -1,7 +1,7 @@
 const response = require('../helpers/response');
 const forceChangePassword = (req, res, next) => {
 
-    // FIX: guard jika req.user belum ada (token tidak dikirim)
+    // guard jika req.user belum ada (token tidak dikirim)
     if (!req.user) {
         return response.unauthorized(res, 'Token akses diperlukan');
     }
